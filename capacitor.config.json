@@ -1,0 +1,8 @@
+{
+  "appId": "com.jomihisab.app",
+  "appName": "জমি হিসাব",
+  "webDir": "www",
+  "android": {
+    "adjustMarginsForEdgeToEdge": "force"
+  }
+}

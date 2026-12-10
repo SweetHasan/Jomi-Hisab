@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#073b25">
+<title>জমি রেজিস্ট্রেশন ও নামজারি হিসাব</title>
+<link rel="preload" href="fonts/SolaimanLipi.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* VOICE: a calm, trustworthy office register for a deed writer's desk; plain Bangla, no fuss.
+   IDEA: the green land-office register (খতিয়ান খাতা) with numbered plots, one entry per page.
+   PICTURE: the working app itself; a header band with a faint plot map (দাগ) and live totals.
+   COLOUR and TYPE: deep land-office green, white paper, flag red only for money still due; SolaimanLipi (requested).
+   LAYOUT: one phone-width column, sticky bottom tabs, sheets slide over for forms and details. */
+@font-face{font-family:"SolaimanLipi";src:local("SolaimanLipi"),url("fonts/SolaimanLipi.woff2") format("woff2");font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1411);--sf:light-dark(#f1f6f3,#15201b);--ln:light-dark(#d9e4dd,#27362f);--ink:light-dark(#11201a,#e6efe9);--mu:light-dark(#53655b,#9db1a6);--g:light-dark(#0b5a37,#43b27a);--gd:#073b25;--red:light-dark(#c4122f,#ff7486);--rbg:light-dark(#fdebee,#3a1a21);--gbg:light-dark(#e2f1e8,#163327);--amb:light-dark(#8a5a00,#f0c266);--abg:light-dark(#fff3d9,#3a2e12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "SolaimanLipi","Noto Sans Bengali",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--g) 60%,transparent);outline-offset:2px}
+.top{background:var(--gd);color:#fff;position:relative;overflow:hidden;padding:calc(14px + env(safe-area-inset-top)) max(4vw,16px) 18px}
+.top svg.map{position:absolute;right:-20px;top:-10px;width:340px;height:200px;opacity:.13;pointer-events:none}
+.tb{display:flex;align-items:center;gap:10px;position:relative}
+.tb h1{font-size:19px;line-height:1.2;margin:0;font-weight:700;flex:1}
+.chip{font-size:13px;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.14);white-space:nowrap}
+.chip.on::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#6fe3a3;margin-right:6px;vertical-align:1px}
+.chip.off::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#f0c266;margin-right:6px;vertical-align:1px}
+.ib{width:44px;height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center}
+.ib svg{width:22px;height:22px}
+main{max-width:860px;margin:0 auto;padding:16px max(4vw,14px) 120px}
+.kp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px;position:relative}
+.k{background:rgba(255,255,255,.1);border-radius:14px;padding:10px 12px}
+.k small{display:block;font-size:13px;opacity:.85}
+.k b{font-size:clamp(22px,6vw,30px);line-height:1.15;font-weight:700;white-space:nowrap}
+.k i{font-style:normal;font-size:13px;opacity:.8;display:block}
+.money{grid-column:1/-1;background:#fff;color:#11201a}
+.money .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.money b{font-size:clamp(17px,4.6vw,24px)}
+.money .due b{color:#c4122f}
+.bar{height:10px;border-radius:99px;background:#fbd9de;overflow:hidden;margin-top:8px}
+.bar>span{display:block;height:100%;background:#0b5a37;border-radius:99px}
+h2{font-size:18px;margin:22px 0 10px;font-weight:700}
+.srch{position:relative}
+.srch input{width:100%;height:50px;border-radius:14px;border:1.5px solid var(--ln);background:var(--sf);padding:0 14px 0 44px;font-size:16px}
+.srch svg{position:absolute;left:14px;top:15px;width:20px;height:20px;color:var(--mu)}
+.qa{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.btn{min-height:46px;border-radius:12px;border:1.5px solid var(--ln);background:var(--bg);padding:8px 14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+.btn.p{background:var(--g);border-color:var(--g);color:#fff}
+.btn.d{color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,transparent)}
+.btn.big{min-height:56px;font-size:17px}
+.btn[disabled]{opacity:.55}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.list{display:grid;gap:10px;margin-top:12px}
+@media(min-width:760px){.list{grid-template-columns:1fr 1fr}}
+.card{all:unset;box-sizing:border-box;display:block;cursor:pointer;border:1.5px solid var(--ln);border-radius:14px;padding:12px 14px;background:var(--bg);position:relative}
+.card:hover{border-color:var(--g)}
+.card:focus-visible{outline:3px solid color-mix(in srgb,var(--g) 60%,transparent)}
+.ct{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mu);flex-wrap:wrap}
+.tag{font-size:12px;font-weight:600;padding:1px 8px;border-radius:6px;background:var(--gbg);color:var(--g)}
+.tag.m{background:var(--abg);color:var(--amb)}
+.dt{margin-left:auto;white-space:nowrap}
+.cn{font-size:17px;font-weight:700;margin-top:4px;line-height:1.3}
+.cs,.cm{font-size:14px;color:var(--mu)}
+.due{display:flex;justify-content:space-between;align-items:flex-end;margin-top:8px;gap:8px;border-top:1px dashed var(--ln);padding-top:8px;font-size:14px}
+.due b{font-size:18px;white-space:nowrap}
+.red{color:var(--red)}.grn{color:var(--g)}
+.pill{font-size:12px;padding:2px 9px;border-radius:99px;background:var(--sf);white-space:nowrap}
+.pill.ok{background:var(--gbg);color:var(--g)}.pill.no{background:var(--rbg);color:var(--red)}
+.empty{text-align:center;color:var(--mu);padding:36px 12px;border:1.5px dashed var(--ln);border-radius:14px;margin-top:12px}
+.flt{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.flt button{flex:none;min-height:38px;border-radius:99px;border:1.5px solid var(--ln);background:var(--bg);padding:0 14px;font-size:14px}
+.flt button.on{background:var(--g);border-color:var(--g);color:#fff}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px;background:var(--sf);border-radius:14px;padding:10px 12px}
+.sum small{display:block;font-size:13px;color:var(--mu)}.sum b{white-space:nowrap;font-size:16px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--ln);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:20}
+nav.tabs button{border:0;background:none;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;color:var(--mu)}
+nav.tabs svg{width:22px;height:22px}
+nav.tabs button.on{color:var(--g);font-weight:700}
+.fab{position:fixed;right:max(4vw,16px);bottom:78px;height:56px;padding:0 20px;border-radius:18px;border:0;background:var(--g);color:#fff;font-weight:700;font-size:16px;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:21;display:flex;align-items:center;gap:6px}
+.fab svg{width:22px;height:22px}
+.fab[hidden]{display:none}
+.ov{position:fixed;inset:0;background:rgba(5,20,12,.5);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.ov[hidden]{display:none}
+.sh{background:var(--bg);width:100%;max-width:720px;max-height:94vh;border-radius:20px 20px 0 0;display:flex;flex-direction:column;animation:up .22s ease-out}
+@media(min-width:760px){.ov{align-items:center}.sh{border-radius:20px;max-height:90vh}}
+@keyframes up{from{transform:translateY(30px);opacity:.4}}
+@media(prefers-reduced-motion:reduce){.sh{animation:none}}
+.shh{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--ln)}
+.shh h3{flex:1;margin:0;font-size:18px}
+.shh .x{width:44px;height:44px;border:0;border-radius:12px;background:var(--sf);font-size:22px}
+.shb{overflow-y:auto;padding:14px 16px 20px;flex:1}
+.shf{display:flex;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--ln);flex-wrap:wrap}
+.shf .btn{flex:1}
+fieldset{border:0;margin:0 0 8px;padding:0}
+legend{font-weight:700;font-size:15px;color:var(--g);padding:10px 0 6px;width:100%;border-bottom:2px solid var(--gbg);margin-bottom:8px}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+@media(max-width:520px){.fg{grid-template-columns:minmax(0,1fr)}}
+.fl label{display:block;font-size:14px;color:var(--mu);margin-bottom:3px}
+.fl.wide{grid-column:1/-1}
+.rq{color:var(--red);font-weight:700;margin-left:3px}
+.fl input,.fl select,.fl textarea,.dlgb input{width:100%;min-height:48px;border-radius:10px;border:1.5px solid var(--ln);background:var(--sf);padding:8px 12px;font-size:16px}
+.fl input:focus,.fl select:focus,.fl textarea:focus{border-color:var(--g);outline:none}
+.qty{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:6px}
+.live{margin-top:12px;padding:12px;border-radius:12px;background:var(--rbg);color:var(--red);font-weight:700;display:flex;justify-content:space-between}
+.live.ok{background:var(--gbg);color:var(--g)}
+.ph{display:flex;gap:8px;flex-wrap:wrap}
+.th{width:84px;height:84px;border-radius:10px;overflow:hidden;position:relative;background:var(--sf);border:1px solid var(--ln)}
+.th img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
+.th button{position:absolute;top:3px;right:3px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:16px;line-height:1}
+.addp{width:84px;height:84px;border-radius:10px;border:1.5px dashed var(--g);color:var(--g);display:grid;place-items:center;text-align:center;font-size:13px;cursor:pointer;background:none}
+.dv{width:100%;border-collapse:collapse;font-size:15px}
+.dv th{text-align:left;font-weight:500;color:var(--mu);width:42%;padding:7px 8px 7px 0;vertical-align:top;border-bottom:1px solid var(--ln)}
+.dv td{padding:7px 0;border-bottom:1px solid var(--ln);overflow-wrap:anywhere}
+.dv tr.sec th{color:var(--g);font-weight:700;padding-top:14px}
+.paylog{font-size:14px;color:var(--mu);margin:6px 0 0;padding-left:18px}
+.lock{position:fixed;inset:0;z-index:60;background:var(--gd);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+.lock[hidden]{display:none}
+.lock h2{margin:12px 0 4px;font-size:22px}
+.lock p{margin:0;opacity:.85;min-height:26px}
+.dots{display:flex;gap:14px;margin:22px 0}
+.dots i{width:16px;height:16px;border-radius:50%;border:2px solid #fff}
+.dots i.f{background:#fff}
+.dots.err{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.pad{display:grid;grid-template-columns:repeat(3,76px);gap:14px}
+.pad button{height:76px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:28px;font-weight:600}
+.pad button:active{background:rgba(255,255,255,.28)}
+.pad .s{font-size:18px}
+.lnk{background:none;border:0;color:#cfe9da;text-decoration:underline;margin-top:20px;min-height:44px}
+.dlg{position:fixed;inset:0;z-index:70;background:rgba(5,20,12,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.dlg[hidden]{display:none}
+.dlgb{background:var(--bg);border-radius:18px;padding:18px;width:100%;max-width:420px}
+.dlgb h3{margin:0 0 8px;font-size:18px}
+.dlgb p{margin:0 0 12px;color:var(--mu)}
+.dlgb label{display:block;font-size:14px;color:var(--mu);margin:8px 0 3px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#11201a;color:#fff;padding:10px 16px;border-radius:12px;z-index:80;max-width:90vw;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.toast[hidden]{display:none}
+.viewer{position:fixed;inset:0;background:#000;z-index:90;display:flex;align-items:center;justify-content:center}
+.viewer[hidden]{display:none}
+.viewer img{max-width:100%;max-height:100%;object-fit:contain}
+.viewer button{position:absolute;top:12px;right:12px;width:48px;height:48px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:24px}
+.set{display:grid;gap:10px}
+.box{border:1.5px solid var(--ln);border-radius:14px;padding:14px}
+.box h3{margin:0 0 4px;font-size:17px}
+.box p{margin:0 0 10px;color:var(--mu);font-size:14px}
+.box .row .btn{flex:1 1 140px}
+.note{font-size:13px;color:var(--mu)}
+.paper{min-width:620px;background:#fff;color:#111;padding:18px;font-family:"SolaimanLipi",sans-serif;font-size:13px;line-height:1.45;border:1px solid #ddd;border-radius:6px}
+.paper.w{min-width:1000px}
+.paper .phd{display:flex;justify-content:space-between;gap:12px;border-bottom:2px solid #0b5a37;padding-bottom:8px;margin-bottom:10px}
+.paper h2{margin:0;font-size:18px;color:#0b5a37}
+.paper .phd p{margin:2px 0 0;color:#444}
+.paper .pdt{white-space:nowrap;color:#444}
+.rt{width:100%;border-collapse:collapse}
+.rt th,.rt td{border:1px solid #bbb;padding:4px 5px;text-align:left;vertical-align:top}
+.rt th{background:#e2f1e8;font-weight:600}
+.rt td.n,.rt th.n{text-align:right;white-space:nowrap}
+.rt tr{page-break-inside:avoid}
+.rt tfoot td{font-weight:700;background:#f4f4f4}
+.paper .dv th,.paper .dv td{border-bottom:1px solid #ddd;color:#111}
+.paper .dv tr.sec th{color:#0b5a37}
+.paper .pim{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.paper .pim img{max-width:48%;max-height:340px;border:1px solid #ccc}
+.paper .pft{margin-top:14px;font-size:11px;color:#666;text-align:right}
+#printArea{display:none}
+@media print{body>*:not(#printArea){display:none!important}#printArea{display:block}#printArea .paper{border:0;padding:0}}
+.scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<header class="top">
+  <svg class="map" viewBox="0 0 340 200" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="1.6"><path d="M10 40 L90 20 L120 80 L40 110 Z"/><path d="M90 20 L180 10 L200 70 L120 80"/><path d="M180 10 L280 25 L270 90 L200 70"/><path d="M40 110 L120 80 L150 150 L60 180 Z"/><path d="M120 80 L200 70 L230 140 L150 150"/><path d="M200 70 L270 90 L330 80 L320 160 L230 140"/><path d="M150 150 L230 140 L250 200 L140 200"/></g><g fill="#fff" font-size="12" font-family="SolaimanLipi"><text x="55" y="70">১০২</text><text x="140" y="50">১০৩</text><text x="225" y="55">১০৪</text><text x="85" y="140">২১১</text><text x="170" y="115">২১২</text><text x="265" y="125">২১৩</text></g></svg>
+  <div class="tb">
+    <h1>জমি রেজিস্ট্রেশন ও<br>নামজারি হিসাব</h1>
+    <span class="chip off" id="sync">লোড হচ্ছে…</span>
+    <button class="ib" data-act="lock" aria-label="লক করুন" title="লক করুন"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
+  </div>
+  <div id="kpis"></div>
+</header>
+<main id="main"></main>
+<button class="fab" id="fab" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg><span></span></button>
+<nav class="tabs" id="tabs">
+  <button data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>হোম</button>
+  <button data-tab="deeds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg>দলিল</button>
+  <button data-tab="muts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h5M15 16l2 2 3-4"/></svg>নামজারি</button>
+  <button data-tab="due"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>বাকী</button>
+  <button data-tab="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>আরও</button>
+</nav>
+<div class="ov" id="ov" hidden><div class="sh" role="dialog" aria-modal="true"><div class="shh"><h3 id="shT"></h3><button class="x" data-act="close" aria-label="বন্ধ">×</button></div><div class="shb" id="shB"></div><div class="shf" id="shF"></div></div></div>
+<div class="lock" id="lock" hidden>
+  <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+  <h2 id="lkT">লোড হচ্ছে…</h2><p id="lkM"></p>
+  <div class="dots" id="dots"></div>
+  <div class="pad" id="pad"></div>
+  <button class="lnk" id="forgot" data-act="forgot" hidden>PIN ভুলে গেছেন?</button>
+</div>
+<div class="dlg" id="dlg" hidden><form class="dlgb" id="dlgF"><h3 id="dlgT"></h3><div id="dlgB"></div><div class="row" style="margin-top:14px"><button type="button" class="btn" id="dlgN" style="flex:1">বাতিল</button><button class="btn p" id="dlgY" style="flex:1">ঠিক আছে</button></div></form></div>
+<div class="viewer" id="viewer" hidden><img id="vImg" alt="কাগজের ছবি"><button data-act="vclose" aria-label="বন্ধ">×</button></div>
+<div class="toast" id="toast" hidden role="status"></div>
+<input type="file" id="imp" accept=".json,application/json" hidden>
+<input type="file" id="pin" accept="image/*" multiple hidden>
+<div id="printArea"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const BN='০১২৩৪৫৬৭৮৯';
+const bn=s=>String(s??'').replace(/[0-9]/g,d=>BN[d]);
+const en=s=>String(s??'').replace(/[০-৯]/g,c=>BN.indexOf(c));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const H=s=>esc(bn(s));
+const num=s=>{const v=parseFloat(en(s).replace(/[,\s৳]/g,''));return isFinite(v)?v:0};
+const tk=n=>(n<0?'-':'')+'৳ '+bn(Math.round(Math.abs(n)).toLocaleString('en-IN'));
+const pad2=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())};
+const fdate=s=>{if(!s||!/^\d{4}-\d\d-\d\d$/.test(s))return bn(s||'');const [y,m,d]=s.split('-');return bn(d+'/'+m+'/'+y)};
+const uid=p=>p+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const ls={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch{return false}},del(k){try{localStorage.removeItem(k)}catch{}}};
+const use=()=>Promise.resolve(null);
+const CAP=window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()?window.Capacitor.Plugins:null;
+const idb=(()=>{let p;const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('jomi',1);r.onupgradeneeded=()=>r.result.createObjectStore('photos');r.onsuccess=()=>res(r.result);r.onerror=()=>{p=null;rej(r.error)}}));
+ const tx=async(m,f)=>{const d=await open();return new Promise((res,rej)=>{const t=d.transaction('photos',m);const q=f(t.objectStore('photos'));t.oncomplete=()=>res(q.result);t.onerror=()=>rej(t.error)})};
+ return{get:k=>tx('readonly',s=>s.get(k)),set:(k,v)=>tx('readwrite',s=>s.put(v,k)),del:k=>tx('readwrite',s=>s.delete(k))}})();
+
+const DT=['সাফ কবলা','হেবা','হেবার ঘোষণাপত্র','দানপত্র','বণ্টননামা','এওয়াজ বদল','বায়নানামা','আমমোক্তারনামা','না-দাবি','উইল','অন্যান্য'];
+const LC=['নাল','ভিটি','বাড়ি','ডোবা','পুকুর','বাগান','চালা','কৃষি','আবাসিক','বাণিজ্যিক','অন্যান্য'];
+const UN=['শতাংশ','অযুতাংশ','একর','কাঠা','বিঘা','বর্গফুট'];
+const ST=['চলমান','শুনানি','সম্পন্ন','বাতিল'];
+const DIST='ঢাকা ফরিদপুর গাজীপুর গোপালগঞ্জ কিশোরগঞ্জ মাদারীপুর মানিকগঞ্জ মুন্সিগঞ্জ নারায়ণগঞ্জ নরসিংদী রাজবাড়ী শরীয়তপুর টাঙ্গাইল চট্টগ্রাম কক্সবাজার বান্দরবান রাঙ্গামাটি খাগড়াছড়ি কুমিল্লা চাঁদপুর ব্রাহ্মণবাড়িয়া ফেনী লক্ষ্মীপুর নোয়াখালী রাজশাহী বগুড়া জয়পুরহাট নওগাঁ নাটোর চাঁপাইনবাবগঞ্জ পাবনা সিরাজগঞ্জ খুলনা বাগেরহাট চুয়াডাঙ্গা যশোর ঝিনাইদহ কুষ্টিয়া মাগুরা মেহেরপুর নড়াইল সাতক্ষীরা বরিশাল বরগুনা ভোলা ঝালকাঠি পটুয়াখালী পিরোজপুর সিলেট হবিগঞ্জ মৌলভীবাজার সুনামগঞ্জ রংপুর দিনাজপুর গাইবান্ধা কুড়িগ্রাম লালমনিরহাট নীলফামারী পঞ্চগড় ঠাকুরগাঁও ময়মনসিংহ জামালপুর নেত্রকোণা শেরপুর'.split(' ');
+// [key,label,type,required,options]
+const DF=[
+ ['দলিলের তথ্য',[['deedNo','দলিল নম্বর','text',1],['ticketNo','টিকিট নম্বর'],['deedDate','দলিলের তারিখ','date'],['deedType','দলিলের ধরন','text',0,DT]]],
+ ['ক্রেতার তথ্য',[['buyerName','ক্রেতার নাম','text',1],['buyerFather','ক্রেতার পিতা/স্বামীর নাম'],['buyerMobile','ক্রেতার মোবাইল নম্বর','tel'],['buyerAddr','ক্রেতার ঠিকানা','area']]],
+ ['বিক্রেতার তথ্য',[['sellerName','বিক্রেতার নাম'],['sellerFather','বিক্রেতার পিতা/স্বামীর নাম'],['sellerMobile','বিক্রেতার মোবাইল নম্বর','tel'],['sellerAddr','বিক্রেতার ঠিকানা','area']]],
+ ['জমির তথ্য',[['district','জেলা','text',0,DIST],['upazila','উপজেলা'],['mouza','মৌজা'],['jl','জে.এল. নম্বর'],['khatian','খতিয়ান নম্বর'],['dag','দাগ নম্বর'],['area','জমির পরিমাণ','qty'],['landClass','জমির শ্রেণি','text',0,LC]]],
+ ['অন্যান্য',[['note','মন্তব্য','area']]]
+];
+const MF=[
+ ['নামজারির তথ্য',[['custName','কাস্টমারের নাম','text',1],['mobile','মোবাইল নম্বর','tel'],['mouza','মৌজা'],['area','জমির পরিমাণ','qty'],['appNo','আবেদন নম্বর'],['appDate','আবেদনের তারিখ','date'],['status','অবস্থা','sel',0,ST],['deedRef','সংশ্লিষ্ট দলিল নম্বর']]],
+ ['টাকার হিসাব',[['total','মোট টাকা','money',1],['paid','জমা দিয়েছে','money']]],
+ ['অন্যান্য',[['note','মন্তব্য','area']]]
+];
+
+const S={recs:[],tab:'home',q:'',mf:'all',col:null,sync:'loading',pin:null,org:'',ready:false,unlocked:false};
+const PC={};
+try{const c=JSON.parse(ls.get('jr_cache')||'null');if(c&&Array.isArray(c.recs))S.recs=c.recs;const p=JSON.parse(ls.get('jr_pin')||'null');if(p&&p.h)S.pin=p;S.org=ls.get('jr_org')||''}catch{}
+const saveCache=()=>{ls.set('jr_cache',JSON.stringify({recs:S.recs}))};
+const deeds=()=>S.recs.filter(r=>r.kind==='deed').sort((a,b)=>(b.deedDate||'').localeCompare(a.deedDate||'')||(b.created||0)-(a.created||0));
+const muts=()=>S.recs.filter(r=>r.kind==='mut').sort((a,b)=>(b.appDate||'').localeCompare(a.appDate||'')||(b.created||0)-(a.created||0));
+const due=r=>(+r.total||0)-(+r.paid||0);
+const areaTxt=r=>r.area?bn(r.area)+' '+(r.areaUnit||''):'';
+const hay=r=>en(Object.entries(r).filter(([k,v])=>typeof v==='string'&&!/^(id|kind)$/.test(k)).map(([,v])=>v).join(' ')).toLowerCase();
+const match=(r,q)=>!q||hay(r).includes(en(q).toLowerCase().trim());
+
+/* ---------- toast & dialog ---------- */
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3200)}
+function ask({title,html='',ok='ঠিক আছে',danger=false,cancel='বাতিল'}){
+ return new Promise(res=>{$('#dlgT').textContent=title;$('#dlgB').innerHTML=html;const y=$('#dlgY');y.textContent=ok;y.className='btn '+(danger?'d':'p');$('#dlgN').textContent=cancel;$('#dlgN').hidden=!cancel;$('#dlg').hidden=false;
+  const f=$('#dlgB').querySelector('input');(f||y).focus();
+  const done=v=>{$('#dlg').hidden=true;$('#dlgF').onsubmit=null;$('#dlgN').onclick=null;res(v)};
+  $('#dlgF').onsubmit=e=>{e.preventDefault();const o={};$('#dlgB').querySelectorAll('[name]').forEach(i=>o[i.name]=i.value);done(o)};
+  $('#dlgN').onclick=()=>done(null)})}
+
+/* ---------- storage ---------- */
+async function putRec(r){
+ const i=S.recs.findIndex(x=>x.id===r.id);if(i>=0)S.recs[i]=r;else S.recs.push(r);
+ if(!S.col)r._local=true;saveCache();render();
+ if(S.col){const c={...r};delete c._local;try{await S.col.doc(r.id).set(c);delete r._local}catch(e){r._local=true;toast('অনলাইনে সংরক্ষণ হয়নি, এই ডিভাইসে রাখা হলো');if(e&&e.code==='quota_exceeded')toast('অনলাইন জায়গা পূর্ণ, কিছু পুরোনো ছবি মুছুন')}saveCache()}
+}
+async function delRec(r){
+ S.recs=S.recs.filter(x=>x.id!==r.id);saveCache();render();
+ for(const p of r.photos||[])await delPhoto(p);
+ if(S.col){try{await S.col.doc(r.id).delete()}catch{toast('অনলাইন থেকে মোছা যায়নি')}}
+}
+async function putPhoto(id,data,owner){
+ PC[id]=data;
+ try{await idb.set(id,data)}catch{if(!ls.set('jr_p_'+id,data))toast('ছবি রাখার জায়গা নেই')}
+}
+async function delPhoto(id){delete PC[id];ls.del('jr_p_'+id);try{await idb.del(id)}catch{}}
+async function getPhoto(id){
+ if(PC[id])return PC[id];const l=ls.get('jr_p_'+id);if(l)return PC[id]=l;
+ try{const d=await idb.get(id);if(typeof d==='string'&&d.startsWith('data:image/'))return PC[id]=d}catch{}
+ return null;
+}
+async function fillPhotos(root){for(const im of root.querySelectorAll('img[data-pid]')){if(im.src)continue;const d=await getPhoto(im.dataset.pid);if(d)im.src=d;else im.alt='ছবি পাওয়া যায়নি'}}
+async function saveSettings(){ls.set('jr_org',S.org);if(S.pin)ls.set('jr_pin',JSON.stringify(S.pin));if(S.col){try{await S.col.doc('settings').set({kind:'settings',pinHash:S.pin?.h||'',pinLen:S.pin?.n||0,org:S.org})}catch{}}}
+
+/* ---------- online sync ---------- */
+let readyRes;const ready=new Promise(r=>readyRes=r);
+async function init(){
+ const [db,user]=await Promise.all([use('db'),use('user')]);
+ const id=user?await user.id().catch(()=>null):null;
+ if(!db||!id){S.sync='local';render();readyRes();return}
+ S.col=db.collection('data/users/'+id);
+ let first=true;const tm=setTimeout(()=>{if(S.sync==='loading'){S.sync='stale';render()}readyRes()},9000);
+ S.col.where('kind','in',['deed','mut','settings']).onSnapshot(snap=>{
+  const recs=[];let st=null;
+  for(const d of snap.docs){const x={...d.data(),id:d.id};if(x.kind==='settings')st=x;else recs.push(x)}
+  const loc=S.recs.filter(r=>r._local&&!recs.some(y=>y.id===r.id));
+  if(snap.metadata.fromCache&&!recs.length&&S.recs.length&&first){return}
+  S.recs=recs.concat(loc);
+  const live=!snap.metadata.fromCache;S.sync=live?'online':'stale';
+  if(st){if(st.pinHash)S.pin={h:st.pinHash,n:st.pinLen||4};if(typeof st.org==='string')S.org=st.org;ls.set('jr_org',S.org);if(S.pin)ls.set('jr_pin',JSON.stringify(S.pin))}
+  if(live&&first){first=false;clearTimeout(tm);if(!st&&(S.pin||S.org))saveSettings();pushLocal(loc);readyRes()}
+  saveCache();render();if(!$('#lock').hidden)lockDraw();
+ },e=>{clearTimeout(tm);S.col=null;S.sync='local';render();readyRes()});
+}
+async function pushLocal(loc){
+ if(!S.col)return;let n=0;
+ for(const r of loc){const c={...r};delete c._local;try{await S.col.doc(r.id).set(c);delete r._local;n++}catch{}}
+ try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.startsWith('jr_p_')){const id=k.slice(5);const d=localStorage.getItem(k);const own=S.recs.find(r=>(r.photos||[]).includes(id));try{await S.col.doc(id).set({kind:'photo',owner:own?.id||'',data:d});ls.del(k)}catch{}}}}catch{}
+ if(n){saveCache();toast(bn(n)+'টি তথ্য অনলাইনে তোলা হলো')}
+}
+
+/* ---------- PIN lock ---------- */
+const L={mode:'wait',buf:'',first:'',err:''};
+async function hash(p){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('jomi:'+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch{let h=7;for(const c of 'jomi:'+p)h=(h*31+c.charCodeAt(0))>>>0;return 'x'+h}}
+function lock(){S.unlocked=false;closeSheet();$('#lock').hidden=false;L.buf='';L.err='';L.mode=S.pin?'enter':(S.ready?'set':'wait');lockDraw()}
+function lockDraw(){
+ if(L.mode==='wait'&&S.ready)L.mode=S.pin?'enter':'set';
+ if(L.mode==='set'&&S.pin&&!S.unlocked&&!L.first)L.mode='enter';
+ const T={wait:'লোড হচ্ছে…',enter:'PIN দিন',set:'নতুন PIN সেট করুন',confirm:'PIN আবার দিন',old:'বর্তমান PIN দিন'};
+ const M={set:'৪ থেকে ৬ সংখ্যার PIN দিন, তারপর ✓ চাপুন',confirm:'নিশ্চিত করতে একই PIN আবার দিন'};
+ $('#lkT').textContent=T[L.mode];$('#lkM').textContent=L.err||M[L.mode]||'';
+ const n=(L.mode==='enter'||L.mode==='old')?S.pin.n:Math.max(4,L.buf.length);
+ $('#dots').innerHTML=L.mode==='wait'?'':Array.from({length:n},(_,i)=>`<i class="${i<L.buf.length?'f':''}"></i>`).join('');
+ $('#pad').hidden=L.mode==='wait';$('#forgot').hidden=L.mode!=='enter';
+}
+$('#pad').innerHTML=[1,2,3,4,5,6,7,8,9,'del',0,'ok'].map(k=>`<button type="button" data-k="${k}" class="${typeof k==='string'?'s':''}" aria-label="${k==='del'?'মুছুন':k==='ok'?'ঠিক আছে':k}">${k==='del'?'⌫':k==='ok'?'✓':BN[k]}</button>`).join('');
+function lkKey(k){
+ if(L.mode==='wait')return;L.err='';
+ if(k==='del')L.buf=L.buf.slice(0,-1);else if(k==='ok'){lkSubmit();return}else if(L.buf.length<6)L.buf+=k;
+ lockDraw();if((L.mode==='enter'||L.mode==='old')&&L.buf.length===S.pin.n)setTimeout(lkSubmit,120);
+}
+async function lkSubmit(){
+ const b=L.buf;L.buf='';
+ const bad=m=>{L.err=m;lockDraw();const d=$('#dots');d.classList.remove('err');void d.offsetWidth;d.classList.add('err')};
+ if(L.mode==='enter'||L.mode==='old'){if(await hash(b)===S.pin.h){if(L.mode==='old'){L.mode='set';lockDraw()}else unlock()}else bad('ভুল PIN, আবার চেষ্টা করুন')}
+ else if(L.mode==='set'){if(b.length<4)return bad('কমপক্ষে ৪ সংখ্যা দিন');L.first=b;L.mode='confirm';lockDraw()}
+ else if(L.mode==='confirm'){if(b!==L.first){L.first='';L.mode='set';return bad('দুইবার একই PIN হয়নি, আবার দিন')}S.pin={h:await hash(b),n:b.length};L.first='';await saveSettings();unlock();toast('PIN সংরক্ষিত হয়েছে')}
+}
+function unlock(){S.unlocked=true;$('#lock').hidden=true;render()}
+$('#pad').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)lkKey(b.dataset.k)});
+document.addEventListener('keydown',e=>{if($('#lock').hidden||!$('#dlg').hidden)return;if(/^[0-9০-৯]$/.test(e.key))lkKey(en(e.key));else if(e.key==='Backspace')lkKey('del');else if(e.key==='Enter')lkKey('ok')});
+let hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hidAt=Date.now();else if(S.unlocked&&S.pin&&Date.now()-hidAt>180000)lock()});
+
+/* ---------- views ---------- */
+const ICON_S='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>';
+function deedCard(r){return `<button class="card" data-act="open" data-id="${esc(r.id)}"><div class="ct"><span class="tag">দলিল</span><span>নং ${H(r.deedNo)}</span>${r.deedType?`<span>${esc(r.deedType)}</span>`:''}<span class="dt">${fdate(r.deedDate)}</span></div><div class="cn">${esc(r.buyerName)}</div>${r.sellerName?`<div class="cs">বিক্রেতা: ${esc(r.sellerName)}</div>`:''}<div class="cm">${[r.mouza&&'মৌজা '+r.mouza,r.khatian&&'খতিয়ান '+bn(r.khatian),r.dag&&'দাগ '+bn(r.dag),areaTxt(r)].filter(Boolean).map(esc).join(' · ')}</div>${r._local?'<div class="note">⚠ শুধু এই ডিভাইসে</div>':''}</button>`}
+function mutCard(r){const d=due(r);return `<button class="card" data-act="open" data-id="${esc(r.id)}"><div class="ct"><span class="tag m">নামজারি</span>${r.appNo?`<span>আবেদন ${H(r.appNo)}</span>`:''}<span class="pill">${esc(r.status||'চলমান')}</span><span class="dt">${fdate(r.appDate)}</span></div><div class="cn">${esc(r.custName)}</div><div class="cm">${[r.mouza&&'মৌজা '+r.mouza,r.mobile&&bn(r.mobile),areaTxt(r)].filter(Boolean).map(esc).join(' · ')}</div><div class="due"><span>মোট ${tk(+r.total||0)} · জমা ${tk(+r.paid||0)}</span>${d>0?`<b class="red">বাকী ${tk(d)}</b>`:`<span class="pill ok">পরিশোধিত</span>`}</div>${r._local?'<div class="note">⚠ শুধু এই ডিভাইসে</div>':''}</button>`}
+const card=r=>r.kind==='deed'?deedCard(r):mutCard(r);
+const empty=t=>`<div class="empty">${t}</div>`;
+function kpis(){
+ if(S.tab!=='home'){$('#kpis').innerHTML='';return}
+ const D=deeds(),M=muts(),ym=today().slice(0,7);
+ const T=M.reduce((a,r)=>a+(+r.total||0),0),P=M.reduce((a,r)=>a+(+r.paid||0),0),Du=M.reduce((a,r)=>a+Math.max(due(r),0),0);
+ const pct=T?Math.min(100,P/T*100):0;
+ $('#kpis').innerHTML=`<div class="kp"><div class="k"><small>মোট দলিল</small><b>${bn(D.length)}</b><i>এ মাসে ${bn(D.filter(r=>(r.deedDate||'').startsWith(ym)).length)}টি</i></div><div class="k"><small>মোট নামজারি</small><b>${bn(M.length)}</b><i>চলমান ${bn(M.filter(r=>(r.status||'চলমান')!=='সম্পন্ন'&&r.status!=='বাতিল').length)}টি</i></div><div class="k money"><div class="row3"><div><small>নামজারির মোট টাকা</small><b>${tk(T)}</b></div><div><small>আদায় হয়েছে</small><b style="color:#0b5a37">${tk(P)}</b></div><div class="due" style="display:block;border:0;margin:0;padding:0"><small>মোট বাকী</small><b>${tk(Du)}</b></div></div><div class="bar" role="img" aria-label="আদায় ${bn(Math.round(pct))} শতাংশ"><span style="width:${pct}%"></span></div></div></div>`;
+}
+const V={
+ home(){const M=muts().filter(r=>due(r)>0).sort((a,b)=>due(b)-due(a)).slice(0,5);const R=[...S.recs].sort((a,b)=>(b.updated||0)-(a.updated||0)).slice(0,6);
+  const bk=+ls.get('jr_bk')||0,old=S.recs.length&&Date.now()-bk>7*864e5;return `${old?`<div class="live" style="margin:0 0 12px;align-items:center;gap:10px"><span>${lastBk()}। তথ্য নিরাপদ রাখতে ব্যাকআপ নিন।</span><button class="btn p" data-act="export" style="flex:none">ব্যাকআপ</button></div>`:''}<div class="srch">${ICON_S}<input id="q" type="search" placeholder="নাম, দলিল নম্বর, আবেদন নম্বর, মোবাইল, দাগ…" value="${esc(S.q)}" autocomplete="off" aria-label="সার্চ"></div><div id="res"></div>
+  <div class="qa"><button class="btn p big" data-act="new" data-k="deed">+ নতুন দলিল</button><button class="btn p big" data-act="new" data-k="mut">+ নতুন নামজারি</button></div>
+  <h2>সবচেয়ে বেশি বাকী</h2><div class="list">${M.map(mutCard).join('')||empty('কোনো বাকী নেই')}</div>
+  <h2>সাম্প্রতিক এন্ট্রি</h2><div class="list">${R.map(card).join('')||empty('এখনো কোনো তথ্য নেই। উপরের বোতাম দিয়ে প্রথম দলিল বা নামজারি যোগ করুন।')}</div>`},
+ deeds(){return `<div class="srch">${ICON_S}<input id="q" type="search" placeholder="ক্রেতা/বিক্রেতার নাম, দলিল নম্বর, দাগ…" value="${esc(S.q)}" autocomplete="off" aria-label="দলিল সার্চ"></div><div class="row" style="margin-top:10px"><span id="cnt" class="note" style="flex:1"></span><button class="btn" data-act="report" data-k="deed">PDF রিপোর্ট</button></div><div class="list" id="list"></div>`},
+ muts(){const F=[['all','সব'],['due','বাকী আছে'],['paid','পরিশোধিত'],...ST.map(s=>[s,s])];return `<div class="srch">${ICON_S}<input id="q" type="search" placeholder="কাস্টমারের নাম, আবেদন নম্বর, মোবাইল…" value="${esc(S.q)}" autocomplete="off" aria-label="নামজারি সার্চ"></div><div class="flt">${F.map(([k,l])=>`<button data-act="mf" data-k="${k}" class="${S.mf===k?'on':''}">${l}</button>`).join('')}</div><div class="sum" id="sum"></div><div class="row" style="margin-top:10px"><span id="cnt" class="note" style="flex:1"></span><button class="btn" data-act="report" data-k="mut">PDF রিপোর্ট</button></div><div class="list" id="list"></div>`},
+ due(){const M=muts().filter(r=>due(r)>0).sort((a,b)=>due(b)-due(a));const t=M.reduce((a,r)=>a+due(r),0);
+  return `<div class="sum" style="grid-template-columns:1fr 1fr"><div><small>বাকী আছে এমন কাস্টমার</small><b>${bn(M.length)} জন</b></div><div><small>মোট বাকী</small><b class="red">${tk(t)}</b></div></div><div class="row" style="margin-top:10px"><span class="note" style="flex:1">কার্ডে চাপ দিয়ে জমা যোগ করুন</span><button class="btn" data-act="report" data-k="due">বাকীর তালিকা PDF</button></div><div class="list">${M.map(mutCard).join('')||empty('সবার টাকা পরিশোধ হয়েছে 🎉'.replace(' 🎉',''))}</div>`},
+ more(){return `<div class="set">
+  <div class="box"><h3>রিপোর্ট ও প্রিন্ট</h3><p>পুরো তালিকা PDF হিসেবে নামান বা প্রিন্ট করুন।</p><div class="row"><button class="btn" data-act="report" data-k="deed">দলিলের তালিকা</button><button class="btn" data-act="report" data-k="mut">নামজারির তালিকা</button><button class="btn" data-act="report" data-k="due">বাকীর তালিকা</button></div></div>
+  <div class="box"><h3>ব্যাকআপ</h3><p>সব তথ্য ও ছবি এই ফোনে সংরক্ষিত আছে। ফোন হারালে বা অ্যাপ মুছলে তথ্য হারাতে পারে, তাই নিয়মিত ব্যাকআপ ফাইল Google Drive, WhatsApp বা ইমেইলে পাঠিয়ে রাখুন। নতুন ফোনে "ব্যাকআপ থেকে ফেরত আনুন" চাপলে সব ফিরে আসবে।</p><p><b>${lastBk()}</b></p><div class="row"><button class="btn p" data-act="export">ব্যাকআপ নিন ও শেয়ার করুন</button><button class="btn" data-act="import">ব্যাকআপ থেকে ফেরত আনুন</button></div><div class="row" style="margin-top:8px"><button class="btn" data-act="csv" data-k="deed">দলিল Excel (CSV)</button><button class="btn" data-act="csv" data-k="mut">নামজারি Excel (CSV)</button></div></div>
+  <div class="box"><h3>প্রতিষ্ঠানের নাম</h3><p>রিপোর্ট ও রসিদের উপরে এই নাম ছাপা হবে।</p><div class="row"><input id="org" class="btn" style="flex:3 1 200px;justify-content:flex-start;font-weight:400;text-align:left" value="${esc(S.org)}" placeholder="যেমন: মেসার্স রহমান দলিল লেখক"><button class="btn p" data-act="org">সংরক্ষণ</button></div></div>
+  <div class="box"><h3>নিরাপত্তা</h3><p>অ্যাপ খুললে বা ৩ মিনিট বন্ধ থাকলে PIN চাইবে।</p><div class="row"><button class="btn" data-act="chpin">PIN পরিবর্তন</button><button class="btn" data-act="lock">এখনই লক করুন</button></div></div>
+  <p class="note">মোট ${bn(deeds().length)}টি দলিল, ${bn(muts().length)}টি নামজারি সংরক্ষিত আছে।</p></div>`}
+};
+function renderList(){
+ const res=$('#res');
+ if(res){res.innerHTML=S.q.trim()?(()=>{const R=S.recs.filter(r=>match(r,S.q));return `<h2>সার্চ ফলাফল (${bn(R.length)})</h2><div class="list">${R.map(card).join('')||empty('কিছু পাওয়া যায়নি')}</div>`})():'';return}
+ const l=$('#list');if(!l)return;
+ let R=S.tab==='deeds'?deeds():muts();R=R.filter(r=>match(r,S.q));
+ if(S.tab==='muts'){const f=S.mf;R=R.filter(r=>f==='all'||(f==='due'?due(r)>0:f==='paid'?due(r)<=0:(r.status||'চলমান')===f));
+  const T=R.reduce((a,r)=>a+(+r.total||0),0),P=R.reduce((a,r)=>a+(+r.paid||0),0);$('#sum').innerHTML=`<div><small>মোট</small><b>${tk(T)}</b></div><div><small>জমা</small><b class="grn">${tk(P)}</b></div><div><small>বাকী</small><b class="red">${tk(T-P)}</b></div>`}
+ S.view=R;$('#cnt').textContent=bn(R.length)+'টি পাওয়া গেছে';
+ l.innerHTML=R.map(card).join('')||empty(S.q?'কিছু পাওয়া যায়নি':S.tab==='deeds'?'এখনো কোনো দলিল যোগ করা হয়নি। নিচের “নতুন দলিল” বোতাম চাপুন।':'কোনো নামজারি নেই।');
+}
+function render(){
+ const c=$('#sync');c.className='chip on';c.textContent='ফোনে সংরক্ষিত';
+ document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===S.tab));
+ kpis();
+ const a=document.activeElement,qf=a&&a.id==='q',pos=qf?a.selectionStart:0;
+ $('#main').innerHTML=V[S.tab]();renderList();
+ if(qf){const q=$('#q');if(q){q.focus();try{q.setSelectionRange(pos,pos)}catch{}}}
+ const f=$('#fab');f.hidden=!(S.tab==='deeds'||S.tab==='muts');f.dataset.k=S.tab==='deeds'?'deed':'mut';f.querySelector('span').textContent=S.tab==='deeds'?'নতুন দলিল':'নতুন নামজারি';
+ if(S.cur&&!$('#ov').hidden&&S.curView==='detail'){const r=S.recs.find(x=>x.id===S.cur);if(r)detail(r,true)}
+}
+
+/* ---------- sheets ---------- */
+function openSheet(t,b,f){$('#shT').textContent=t;$('#shB').innerHTML=b;$('#shF').innerHTML=f||'';$('#shF').hidden=!f;$('#ov').hidden=false;$('#shB').scrollTop=0}
+function closeSheet(){$('#ov').hidden=true;S.cur=null;S.curView=null;FS=null}
+const fieldsOf=k=>k==='deed'?DF:MF;
+function rows(r){const F=fieldsOf(r.kind);let h='';for(const [sec,fs] of F){let s='';for(const [k,l,t] of fs){let v=r[k];if(v===undefined||v==='')continue;if(t==='date')v=fdate(v);else if(t==='money')v=tk(+v||0);else if(t==='qty')v=areaTxt(r);else v=bn(v);s+=`<tr><th>${l}</th><td>${esc(v)}</td></tr>`}if(r.kind==='mut'&&sec==='টাকার হিসাব'){const d=due(r);s+=`<tr><th>${d>=0?'বাকী':'অতিরিক্ত জমা'}</th><td><b class="${d>0?'red':'grn'}">${tk(Math.abs(d))}</b></td></tr>`}if(s)h+=`<tr class="sec"><th colspan="2">${sec}</th></tr>`+s}return `<table class="dv">${h}</table>`}
+function detail(r,keep){
+ S.cur=r.id;S.curView='detail';const isD=r.kind==='deed';
+ const pays=(r.pays||[]).length?`<h3 style="margin:16px 0 0;font-size:16px">জমার ইতিহাস</h3><ul class="paylog">${r.pays.map(p=>`<li>${fdate(p.d)}: ${tk(+p.a||0)}</li>`).join('')}</ul>`:'';
+ const ph=(r.photos||[]).length?`<h3 style="margin:16px 0 8px;font-size:16px">কাগজপত্রের ছবি (${bn(r.photos.length)})</h3><div class="ph">${r.photos.map(p=>`<div class="th"><img data-pid="${esc(p)}" data-act="view" alt="কাগজের ছবি"></div>`).join('')}</div>`:'';
+ const body=rows(r)+pays+ph+`<p class="note" style="margin-top:14px">সর্বশেষ পরিবর্তন: ${r.updated?esc(bn(new Date(r.updated).toLocaleString('en-GB',{dateStyle:'short',timeStyle:'short'}))):''}</p>`;
+ const ft=(isD?`<button class="btn" data-act="tomut">নামজারি শুরু</button>`:(due(r)>0?`<button class="btn p" data-act="pay">জমা যোগ</button>`:''))+`<button class="btn" data-act="edit">সম্পাদনা</button><button class="btn" data-act="rpdf">PDF / প্রিন্ট</button><button class="btn d" data-act="del">মুছুন</button>`;
+ if(keep){$('#shB').innerHTML=body;$('#shF').innerHTML=ft}else openSheet(isD?'দলিল নং '+bn(r.deedNo):'নামজারি: '+r.custName,body,ft);
+ fillPhotos($('#shB'));
+}
+let FS=null;
+function fieldHTML([k,l,t='text',req,o],v){
+ const val=esc(v[k]??'');let inp;
+ if(t==='area')inp=`<textarea id="f_${k}" rows="2">${val}</textarea>`;
+ else if(t==='date')inp=`<input type="date" id="f_${k}" value="${val}">`;
+ else if(t==='tel')inp=`<input type="tel" inputmode="tel" id="f_${k}" value="${esc(bn(v[k]??''))}" autocomplete="off">`;
+ else if(t==='money')inp=`<input inputmode="decimal" id="f_${k}" value="${v[k]?esc(bn(v[k])):''}" placeholder="০" autocomplete="off">`;
+ else if(t==='sel')inp=`<select id="f_${k}">${o.map(x=>`<option${x===v[k]?' selected':''}>${x}</option>`).join('')}</select>`;
+ else if(t==='qty')inp=`<div class="qty"><input inputmode="decimal" id="f_${k}" value="${esc(bn(v[k]??''))}" autocomplete="off"><select id="f_${k}Unit" aria-label="একক">${UN.map(x=>`<option${x===(v[k+'Unit']||'শতাংশ')?' selected':''}>${x}</option>`).join('')}</select></div>`;
+ else inp=`<input id="f_${k}" value="${val}" ${o?`list="dl_${k}"`:''} autocomplete="off">`+(o?`<datalist id="dl_${k}">${o.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`:'');
+ return `<div class="fl${t==='area'?' wide':''}"><label for="f_${k}">${l}${req?'<b class="rq">*</b>':''}</label>${inp}</div>`;
+}
+function form(kind,rec,pre){
+ const v=rec||{...(kind==='deed'?JSON.parse(ls.get('jr_last')||'{}'):{}),...(kind==='mut'?{appDate:today(),status:'চলমান'}:{deedDate:today()}),...(pre||{})};
+ FS={kind,rec,photos:(rec?.photos||[]).map(id=>({id})),removed:[]};S.curView='form';
+ let h='';for(const [sec,fs] of fieldsOf(kind))h+=`<fieldset><legend>${sec}</legend><div class="fg">${fs.map(f=>fieldHTML(f,v)).join('')}</div>${sec==='টাকার হিসাব'?'<div class="live" id="live"></div>':''}</fieldset>`;
+ h+=`<fieldset><legend>কাগজপত্রের ছবি</legend><div class="ph" id="phs"></div><p class="note">দলিল, খতিয়ান, রসিদ ইত্যাদির ছবি তুলুন বা গ্যালারি থেকে দিন। ছবি ছোট করে রাখা হয়।</p></fieldset>`;
+ openSheet(rec?'সম্পাদনা':kind==='deed'?'নতুন দলিল':'নতুন নামজারি',`<form id="frm" novalidate>${h}</form>`,`<button class="btn" data-act="close">বাতিল</button><button class="btn p" data-act="save">সংরক্ষণ করুন</button>`);
+ drawPhs();liveDue();$('#frm').addEventListener('input',e=>{if(/f_(total|paid)/.test(e.target.id))liveDue()});$('#frm').addEventListener('submit',e=>{e.preventDefault();save()});
+}
+function liveDue(){const l=$('#live');if(!l)return;const d=num($('#f_total').value)-num($('#f_paid').value);l.className='live'+(d<=0?' ok':'');l.innerHTML=`<span>${d>=0?'বাকী থাকলো':'অতিরিক্ত জমা'}</span><span>${tk(Math.abs(d))}</span>`}
+function drawPhs(){const w=$('#phs');if(!w)return;w.innerHTML=FS.photos.map((p,i)=>`<div class="th"><img ${p.data?`src="${p.data}"`:`data-pid="${esc(p.id)}"`} data-act="view" alt="কাগজের ছবি"><button type="button" data-act="rmph" data-i="${i}" aria-label="ছবি সরান">×</button></div>`).join('')+`<button type="button" class="addp" data-act="addph">+ ছবি<br>যোগ</button>`;fillPhotos(w)}
+function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{let mx=1600,q=.72,out;const c=document.createElement('canvas');for(let i=0;i<8;i++){const s=Math.min(1,mx/Math.max(im.width,im.height));c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);if(out.length<230000)break;if(q>.5)q-=.1;else mx*=.8}URL.revokeObjectURL(u);res(out)};im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
+$('#pin').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';if(!FS)return;for(const f of fs){try{const d=await shrink(f);FS.photos.push({id:uid('p'),data:d,isNew:true});drawPhs()}catch{toast('ছবিটি পড়া যায়নি')}}});
+async function save(){
+ const kind=FS.kind,F=fieldsOf(kind),v={};
+ for(const [,fs] of F)for(const [k,l,t,req] of fs){const el=$('#f_'+k);let x=el.value.trim();if(t==='money')x=num(x);else if(t==='tel'||t==='qty')x=en(x);v[k]=x;if(t==='qty')v[k+'Unit']=$('#f_'+k+'Unit').value;if(req&&(t==='money'?!el.value.trim():!x)){toast(l+' দিতে হবে');el.focus();return}}
+ const id=FS.rec?.id;
+ const dupK=kind==='deed'?'deedNo':'appNo';
+ if(v[dupK]&&S.recs.some(r=>r.kind===kind&&r.id!==id&&en(r[dupK]).trim()===en(v[dupK]).trim())){if(!await ask({title:'একই নম্বর আগে থেকে আছে',html:`<p>${kind==='deed'?'দলিল':'আবেদন'} নম্বর ${H(v[dupK])} দিয়ে আরেকটি এন্ট্রি আছে। তবুও সংরক্ষণ করবেন?</p>`,ok:'হ্যাঁ, সংরক্ষণ'}))return}
+ const btn=$('#shF .btn.p');btn.disabled=true;btn.textContent='সংরক্ষণ হচ্ছে…';
+ const now=Date.now(),r={...(FS.rec||{}),...v,kind,id:id||uid(kind==='deed'?'d':'m'),updated:now};
+ if(!FS.rec){r.created=now;if(kind==='mut'&&v.paid>0)r.pays=[{d:v.appDate||today(),a:v.paid}]}
+ else if(kind==='mut'&&v.paid!==(+FS.rec.paid||0)){const df=v.paid-(+FS.rec.paid||0);r.pays=[...(FS.rec.pays||[]),{d:today(),a:df}]}
+ for(const p of FS.photos)if(p.isNew)await putPhoto(p.id,p.data,r.id);
+ for(const p of FS.removed)await delPhoto(p);
+ r.photos=FS.photos.map(p=>p.id);delete r._local;
+ if(kind==='deed')ls.set('jr_last',JSON.stringify({district:v.district,upazila:v.upazila}));
+ const wasNew=!FS.rec;closeSheet();await putRec(r);toast(wasNew?'নতুন তথ্য সংরক্ষিত হয়েছে':'পরিবর্তন সংরক্ষিত হয়েছে');
+}
+
+/* ---------- reports ---------- */
+const orgLine=()=>S.org?`<p><b>${esc(S.org)}</b></p>`:'';
+const paper=(t,sub,body,w)=>`<div class="paper${w?' w':''}"><div class="phd"><div><h2>${t}</h2>${orgLine()}${sub?`<p>${sub}</p>`:''}</div><div class="pdt">তারিখ: ${fdate(today())}</div></div>${body}<div class="pft">জমি রেজিস্ট্রেশন ও নামজারি হিসাব</div></div>`;
+function listReport(k){
+ let R,t,body;
+ const qn=S.q.trim()?`সার্চ: “${esc(S.q.trim())}” · `:'';
+ if(k==='deed'){R=S.tab==='deeds'&&S.view?S.view:deeds();t='দলিলের তালিকা';
+  body=`<table class="rt"><thead><tr><th class="n">ক্রম</th><th>দলিল নং</th><th>তারিখ</th><th>ধরন</th><th>ক্রেতা</th><th>বিক্রেতা</th><th>মৌজা</th><th>খতিয়ান / দাগ</th><th class="n">পরিমাণ</th></tr></thead><tbody>${R.map((r,i)=>`<tr><td class="n">${bn(i+1)}</td><td>${H(r.deedNo)}</td><td>${fdate(r.deedDate)}</td><td>${esc(r.deedType)}</td><td>${esc(r.buyerName)}${r.buyerMobile?'<br>'+H(r.buyerMobile):''}</td><td>${esc(r.sellerName)}</td><td>${esc(r.mouza)}</td><td>${H(r.khatian)}${r.dag?' / '+H(r.dag):''}</td><td class="n">${esc(areaTxt(r))}</td></tr>`).join('')}</tbody></table>`}
+ else{R=k==='due'?muts().filter(r=>due(r)>0).sort((a,b)=>due(b)-due(a)):(S.tab==='muts'&&S.view?S.view:muts());t=k==='due'?'বাকীর তালিকা':'নামজারির তালিকা';
+  const T=R.reduce((a,r)=>a+(+r.total||0),0),P=R.reduce((a,r)=>a+(+r.paid||0),0);
+  body=`<table class="rt"><thead><tr><th class="n">ক্রম</th><th>আবেদন নং</th><th>তারিখ</th><th>কাস্টমার</th><th>মোবাইল</th><th>মৌজা</th><th class="n">পরিমাণ</th><th>অবস্থা</th><th class="n">মোট</th><th class="n">জমা</th><th class="n">বাকী</th></tr></thead><tbody>${R.map((r,i)=>`<tr><td class="n">${bn(i+1)}</td><td>${H(r.appNo)}</td><td>${fdate(r.appDate)}</td><td>${esc(r.custName)}</td><td>${H(r.mobile)}</td><td>${esc(r.mouza)}</td><td class="n">${esc(areaTxt(r))}</td><td>${esc(r.status)}</td><td class="n">${tk(+r.total||0)}</td><td class="n">${tk(+r.paid||0)}</td><td class="n">${tk(due(r))}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="8">মোট (${bn(R.length)}টি)</td><td class="n">${tk(T)}</td><td class="n">${tk(P)}</td><td class="n">${tk(T-P)}</td></tr></tfoot></table>`}
+ preview(t,paper(t,qn+'মোট '+bn(R.length)+'টি এন্ট্রি',body,1),(k==='deed'?'dolil':k==='due'?'baki':'namjari')+'-'+today()+'.pdf',true);
+}
+async function recReport(r){
+ const isD=r.kind==='deed';let im='';
+ for(const p of r.photos||[]){const d=await getPhoto(p);if(d)im+=`<img src="${d}" alt="">`}
+ const t=isD?'দলিলের বিবরণ':'নামজারির হিসাব ও রসিদ';
+ preview(t,paper(t,isD?'দলিল নং '+H(r.deedNo):'কাস্টমার: '+esc(r.custName),rows(r)+(r.pays?.length?`<p><b>জমার ইতিহাস:</b> ${r.pays.map(p=>fdate(p.d)+' — '+tk(+p.a||0)).join(', ')}</p>`:'')+(im?`<div class="pim">${im}</div>`:'')),(isD?'dolil-'+en(r.deedNo):'namjari-'+en(r.appNo||r.custName))+'.pdf',false);
+}
+function preview(t,html,fn,land){S.curView='report';S.pdf={fn,land};openSheet(t,`<div class="scroll">${html}</div><p class="note" style="margin-top:10px">প্রিন্ট করতে PDF তৈরি করে শেয়ার থেকে প্রিন্টার বা PDF ভিউয়ার বেছে নিন।</p>`,`<button class="btn p" data-act="pdf">PDF তৈরি ও শেয়ার / প্রিন্ট</button>`)}
+let h2p=null;const loadPDF=()=>h2p||(h2p=new Promise((res,rej)=>{const s=document.createElement('script');s.src='js/html2pdf.bundle.min.js';s.onload=()=>res(window.html2pdf);s.onerror=()=>{h2p=null;rej()};document.head.appendChild(s)}));
+const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)});
+async function saveFile(filename,data){
+ if(CAP&&CAP.Filesystem&&CAP.Share){
+  try{const o={path:filename,directory:'CACHE'};if(typeof data==='string'){o.data=data;o.encoding='utf8'}else o.data=await b64(data);
+   const w=await CAP.Filesystem.writeFile(o);
+   try{await CAP.Share.share({title:filename,files:[w.uri],dialogTitle:'কোথায় পাঠাবেন / সংরক্ষণ করবেন?'})}catch(e){if(!/cancel/i.test(String(e&&e.message||e)))throw e;toast('শেয়ার বাতিল হয়েছে');return false}
+   return true}catch(e){toast('ফাইল তৈরি করা যায়নি');return false}}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);return true}catch{toast('ফাইল নামানো যায়নি');return false}
+}
+const lastBk=()=>{const t=+ls.get('jr_bk')||0;if(!t)return 'এখনো কোনো ব্যাকআপ নেওয়া হয়নি';const d=Math.floor((Date.now()-t)/864e5);return 'শেষ ব্যাকআপ: '+(d?bn(d)+' দিন আগে':'আজ')};
+async function makePDF(b){
+ b.disabled=true;const o=b.textContent;b.textContent='তৈরি হচ্ছে…';
+ try{const lib=await loadPDF();const el=$('#shB .paper');const blob=await lib().set({margin:8,image:{type:'jpeg',quality:.95},html2canvas:{scale:2,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'a4',orientation:S.pdf.land?'landscape':'portrait'},pagebreak:{mode:['css','legacy'],avoid:'tr'}}).from(el).outputPdf('blob');await saveFile(S.pdf.fn,blob)}
+ catch{toast('PDF তৈরি করা যায়নি, ইন্টারনেট সংযোগ দেখুন')}
+ b.disabled=false;b.textContent=o;
+}
+
+/* ---------- backup ---------- */
+async function exportJSON(b){
+ b.disabled=true;b.textContent='প্রস্তুত হচ্ছে…';const photos={};
+ for(const r of S.recs)for(const p of r.photos||[]){const d=await getPhoto(p);if(d)photos[p]=d}
+ const data=JSON.stringify({app:'jomi-hisab',v:1,at:new Date().toISOString(),org:S.org,recs:S.recs.map(r=>{const c={...r};delete c._local;return c}),photos});
+ if(await saveFile('jomi-backup-'+today()+'.json',data)){ls.set('jr_bk',String(Date.now()));render()}b.disabled=false;b.textContent='ব্যাকআপ নিন ও শেয়ার করুন';
+}
+$('#imp').addEventListener('change',async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ let d;try{d=JSON.parse(await f.text())}catch{toast('ফাইলটি পড়া যায়নি');return}
+ if(!d||d.app!=='jomi-hisab'||!Array.isArray(d.recs)){toast('এটি এই অ্যাপের ব্যাকআপ ফাইল নয়');return}
+ const recs=d.recs.filter(r=>r&&typeof r==='object'&&/^[dm]_[\w-]{3,60}$/.test(r.id||'')&&(r.kind==='deed'||r.kind==='mut'));
+ const nd=recs.filter(r=>r.kind==='deed').length;
+ if(!await ask({title:'ব্যাকআপ ফেরত আনবেন?',html:`<p>${bn(nd)}টি দলিল ও ${bn(recs.length-nd)}টি নামজারি পাওয়া গেছে। একই এন্ট্রি থাকলে ব্যাকআপের তথ্য দিয়ে বদলে যাবে, বাকিগুলো যেমন আছে থাকবে।</p>`,ok:'ফেরত আনুন'}))return;
+ toast('ফেরত আনা হচ্ছে…');const ph=d.photos&&typeof d.photos==='object'?d.photos:{};
+ for(const r of recs){const c={};for(const [k,v] of Object.entries(r))if(['string','number'].includes(typeof v)||(k==='pays'&&Array.isArray(v))||(k==='photos'&&Array.isArray(v)))c[k]=v;
+  c.photos=(c.photos||[]).filter(p=>typeof p==='string'&&/^p_[\w-]{3,60}$/.test(p));
+  for(const p of c.photos)if(typeof ph[p]==='string'&&ph[p].startsWith('data:image/'))await putPhoto(p,ph[p],c.id);
+  await putRec(c)}
+ if(!S.org&&typeof d.org==='string'){S.org=d.org;saveSettings()}
+ toast(bn(recs.length)+'টি এন্ট্রি ফেরত আনা হয়েছে');
+});
+function csv(k){
+ const F=fieldsOf(k).flatMap(([,fs])=>fs);const cols=F.flatMap(f=>f[2]==='qty'?[f,[f[0]+'Unit','একক']]:[f]);
+ const head=[...cols.map(f=>f[1]),...(k==='mut'?['বাকী']:[])];
+ const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const lines=[head.map(q).join(',')].concat((k==='deed'?deeds():muts()).map(r=>[...cols.map(f=>r[f[0]]),...(k==='mut'?[due(r)]:[])].map(q).join(',')));
+ saveFile((k==='deed'?'dolil':'namjari')+'-'+today()+'.csv','﻿'+lines.join('\r\n'));
+}
+
+/* ---------- actions ---------- */
+const cur=()=>S.recs.find(x=>x.id===S.cur);
+const A={
+ close:closeSheet,lock,
+ new:e=>form(e.dataset.k),
+ open:e=>{const r=S.recs.find(x=>x.id===e.dataset.id);if(r)detail(r)},
+ edit:()=>{const r=cur();if(r)form(r.kind,r)},
+ save:()=>save(),
+ del:async()=>{const r=cur();if(!r)return;if(await ask({title:'মুছে ফেলবেন?',html:`<p>${esc(r.kind==='deed'?'দলিল নং '+bn(r.deedNo)+' ('+r.buyerName+')':r.custName+' এর নামজারি')} ও এর সব ছবি স্থায়ীভাবে মুছে যাবে।</p>`,ok:'হ্যাঁ, মুছুন',danger:true})){closeSheet();await delRec(r);toast('মুছে ফেলা হয়েছে')}},
+ tomut:()=>{const r=cur();if(r)form('mut',null,{custName:r.buyerName,mobile:r.buyerMobile,mouza:r.mouza,area:r.area,areaUnit:r.areaUnit,deedRef:r.deedNo})},
+ pay:async()=>{const r=cur();if(!r)return;const o=await ask({title:'জমা যোগ করুন',html:`<p>${esc(r.custName)} · বর্তমান বাকী <b class="red">${tk(due(r))}</b></p><label for="pa">টাকার পরিমাণ</label><input id="pa" name="a" inputmode="decimal" required><label for="pd">তারিখ</label><input id="pd" name="d" type="date" value="${today()}">`,ok:'জমা করুন'});if(!o)return;const a=num(o.a);if(a<=0){toast('সঠিক টাকার পরিমাণ দিন');return}const n={...r,paid:(+r.paid||0)+a,pays:[...(r.pays||[]),{d:o.d||today(),a}],updated:Date.now()};await putRec(n);toast(tk(a)+' জমা হয়েছে, বাকী '+tk(due(n)))},
+ rpdf:()=>{const r=cur();if(r)recReport(r)},
+ report:e=>listReport(e.dataset.k),
+ pdf:e=>makePDF(e),
+ print:()=>{$('#printArea').innerHTML=$('#shB .paper').outerHTML;try{window.print()}catch{toast('প্রিন্ট চালু নেই, PDF নামিয়ে প্রিন্ট করুন')}},
+ mf:e=>{S.mf=e.dataset.k;document.querySelectorAll('.flt button').forEach(b=>b.classList.toggle('on',b.dataset.k===S.mf));renderList()},
+ view:e=>{if(!e.src)return;$('#vImg').src=e.src;$('#viewer').hidden=false},
+ vclose:()=>{$('#viewer').hidden=true},
+ addph:()=>$('#pin').click(),
+ rmph:e=>{const p=FS.photos.splice(+e.dataset.i,1)[0];if(p&&!p.isNew)FS.removed.push(p.id);drawPhs()},
+ export:e=>exportJSON(e),
+ import:()=>$('#imp').click(),
+ csv:e=>csv(e.dataset.k),
+ org:()=>{S.org=$('#org').value.trim();saveSettings();toast('নাম সংরক্ষিত হয়েছে')},
+ chpin:()=>{S.unlocked=false;$('#lock').hidden=false;L.buf='';L.err='';L.first='';L.mode='old';lockDraw()},
+ forgot:async()=>{const o=await ask({title:'PIN রিসেট',html:`<p>রিসেট করলে আপনার তথ্য মুছবে না, শুধু নতুন PIN সেট করতে হবে। নিশ্চিত করতে নিচে <b>রিসেট</b> লিখুন।</p><input name="w" autocomplete="off" aria-label="রিসেট লিখুন">`,ok:'রিসেট করুন',danger:true});if(o&&o.w.trim()==='রিসেট'){S.pin=null;ls.del('jr_pin');L.mode='set';L.buf='';lockDraw()}else if(o)toast('ঠিকমতো লেখা হয়নি')}
+};
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-tab]');if(t){S.tab=t.dataset.tab;S.q='';S.view=null;render();scrollTo(0,0);return}
+ if(e.target.id==='fab'||e.target.closest('#fab')){form($('#fab').dataset.k);return}
+ const a=e.target.closest('[data-act]');if(a&&A[a.dataset.act]){e.preventDefault();A[a.dataset.act](a)}
+ if(e.target.id==='ov')closeSheet();
+});
+document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;renderList()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#viewer').hidden)$('#viewer').hidden=true;else if(!$('#ov').hidden&&$('#dlg').hidden)closeSheet()}});
+window.addEventListener('afterprint',()=>{$('#printArea').innerHTML=''});
+
+render();lock();
+init();
+if(CAP&&CAP.App){CAP.App.addListener('backButton',()=>{if(!$('#viewer').hidden)$('#viewer').hidden=true;else if(!$('#dlg').hidden)$('#dlgN').click();else if(!$('#lock').hidden)CAP.App.exitApp();else if(!$('#ov').hidden)closeSheet();else if(S.tab!=='home'){S.tab='home';S.q='';render()}else CAP.App.exitApp()});
+ CAP.App.addListener('pause',()=>{hidAt=Date.now()});CAP.App.addListener('resume',()=>{if(S.unlocked&&S.pin&&Date.now()-hidAt>180000)lock()})}
+ready.then(()=>{S.ready=true;if(!$('#lock').hidden&&L.mode==='wait')lockDraw()});
+setTimeout(()=>{if(!S.ready){S.ready=true;if(L.mode==='wait')lockDraw()}},4000);
+}
+</script>
+</body>
+</html>
