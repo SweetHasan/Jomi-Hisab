@@ -49,6 +49,9 @@ jobs:
           sed -i 's|<application|<application android:requestLegacyExternalStorage="true"|' android/app/src/main/AndroidManifest.xml
           grep -n "permission\|application" android/app/src/main/AndroidManifest.xml
 
+      - name: Put the version number into the app
+        run: sed -i "s/const VER='[^']*'/const VER='2.0.${{ github.run_number }}'/" www/index.html
+
       - name: Sync web files
         run: npx cap sync android
 
@@ -97,6 +100,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v2.0.${{ github.run_number }}" jomi-hisab.apk \
-            --title "জমি হিসাব v2.0.${{ github.run_number }}" \
-            --notes "ফোনে ইনস্টল করতে নিচের jomi-hisab.apk ফাইলটি নামান।"
+          V="2.0.${{ github.run_number }}"
+          cp jomi-hisab.apk "JomiHisab-v$V.apk"
+          gh release create "v$V" "JomiHisab-v$V.apk" jomi-hisab.apk \
+            --latest \
+            --title "জমি হিসাব v$V" \
+            --notes "ফোনে ইনস্টল করতে নিচের JomiHisab-v$V.apk ফাইলটি নামান। পুরোনো অ্যাপ আনইনস্টল করবেন না, এটা উপরে ইনস্টল হবে।"
