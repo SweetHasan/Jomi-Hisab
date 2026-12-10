@@ -236,12 +236,13 @@ legend{font-weight:700;font-size:15px;color:var(--gtx);padding:0 6px}
 .gdb li::before{content:counter(g);flex:none;width:24px;height:24px;border-radius:50%;background:#0B132B;color:#E5C494;font-weight:800;font-size:12px;display:grid;place-items:center;margin-top:2px}
 .gtip{display:flex;gap:8px;margin:12px 0 0;padding:10px 12px;border-radius:12px;background:#fffbeb;border:1px solid #fde68a;color:#78350f;font-size:13.5px;line-height:1.55}.gtip .ic{color:#d97706;flex:none}
 .ggo{all:unset;display:inline-flex;align-items:center;gap:4px;margin-top:14px;padding:9px 16px;border-radius:99px;background:#0B132B;color:#E5C494;font-weight:700;font-size:13.5px;cursor:pointer}
+.sw .tm{flex:none;width:118px;min-width:118px;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 8px;font:inherit;color:var(--navy);background:#fff;margin-right:10px}.sw .tm:disabled{opacity:.45}
 .paper{min-width:620px;background:#fff;color:#111;padding:18px;font-family:"SolaimanLipi",sans-serif;font-size:13px;line-height:1.45;border:1px solid #ddd;border-radius:6px}
 .paper.w{min-width:1000px}
-.paper .phd{display:flex;justify-content:space-between;gap:12px;border-bottom:3px solid #C5A880;padding-bottom:8px;margin-bottom:10px}
-.paper h2{margin:0;font-size:19px;color:#0B132B}
+.paper .phd{display:block;text-align:center;border-bottom:3px solid #C5A880;padding-bottom:8px;margin-bottom:10px}
+.paper h2{margin:0 0 2px;font-size:21px;color:#0B132B;text-align:center}
 .paper .phd p{margin:2px 0 0;color:#444}
-.paper .pdt{white-space:nowrap;color:#444;text-align:right}
+.paper .pdt{color:#555;text-align:center;font-size:12px;margin-top:4px}
 .rt{width:100%;border-collapse:collapse}
 .rt th,.rt td{border:1px solid #c9c2b5;padding:4px 5px;text-align:left;vertical-align:top}
 .rt th{background:#0B132B;color:#E5C494;font-weight:600}
@@ -425,16 +426,19 @@ async function verifyNow(){const m=LM();if(m==='device')return devAuth();if(m===
 
 /* ---------- notifications ---------- */
 const LN=CAP&&CAP.LocalNotifications;
-const NS=()=>({on:true,eve:true,morn:true,pay:true,bk:true,...lj('jr_notif',{})});
+const NS=()=>({on:true,eve:true,morn:true,pay:true,bk:true,eveT:'18:00',mornT:'08:00',payT:'09:00',bkT:'20:00',...lj('jr_notif',{})});
+const hm=t=>{const m=/^(\d\d?):(\d\d)$/.exec(t||'');return m?[+m[1],+m[2]]:[9,0]};
+const tfmt=t=>{const [h,m]=hm(t);return (h<4?'রাত ':h<12?'সকাল ':h<15?'দুপুর ':h<18?'বিকাল ':h<20?'সন্ধ্যা ':'রাত ')+bn(h%12||12)+(m?':'+bn(pad2(m)):'')+'টা'};
+const atT=(d,t)=>{const [h,m]=hm(t);d.setHours(h,m,0,0);return d};
 function upcoming(){
  const n=NS(),out=[],now=Date.now();
  for(const r of muts()){if(done(r))continue;const who=`${r.custName}${r.appNo?' · আবেদন '+bn(r.appNo):''}${r.mouza?' · মৌজা '+r.mouza:''}`;
   if(isD(r.hearingDate)){const d=new Date(r.hearingDate+'T00:00:00');
-   if(n.eve){const a=new Date(d);a.setDate(a.getDate()-1);a.setHours(18,0,0,0);out.push({at:a,k:'e',rid:r.id,title:'আগামীকাল নামজারি শুনানি',body:who})}
-   if(n.morn){const a=new Date(d);a.setHours(8,0,0,0);out.push({at:a,k:'m',rid:r.id,title:'আজ নামজারি শুনানি',body:who})}}
-  if(n.pay&&isD(r.payDate)&&due(r)>0){const a=new Date(r.payDate+'T00:00:00');a.setHours(9,0,0,0);out.push({at:a,k:'p',rid:r.id,title:'আজ বাকী টাকা দেওয়ার দিন',body:`${r.custName} · বাকী ${tk(due(r))}${r.mobile?' · '+bn(r.mobile):''}`})}
+   if(n.eve){const a=new Date(d);a.setDate(a.getDate()-1);atT(a,n.eveT);out.push({at:a,k:'e',rid:r.id,title:'আগামীকাল নামজারি শুনানি',body:who})}
+   if(n.morn){const a=atT(new Date(d),n.mornT);out.push({at:a,k:'m',rid:r.id,title:'আজ নামজারি শুনানি',body:who})}}
+  if(n.pay&&isD(r.payDate)&&due(r)>0){const a=atT(new Date(r.payDate+'T00:00:00'),n.payT);out.push({at:a,k:'p',rid:r.id,title:'আজ বাকী টাকা দেওয়ার দিন',body:`${r.custName} · বাকী ${tk(due(r))}${r.mobile?' · '+bn(r.mobile):''}`})}
  }
- if(n.bk&&live().length){let a=new Date(Math.max((+ls.get('jr_bk')||Date.now())+7*864e5,now+36e5));a.setHours(20,0,0,0);if(a<=now)a=new Date(a.getTime()+864e5);out.push({at:a,k:'b',rid:'',title:'ব্যাকআপ নেওয়ার সময় হয়েছে',body:'জমি হিসাবের তথ্য নিরাপদ রাখতে ব্যাকআপ নিয়ে Drive বা WhatsApp-এ রাখুন।'})}
+ if(n.bk&&live().length){let a=new Date(Math.max((+ls.get('jr_bk')||Date.now())+7*864e5,now+36e5));atT(a,n.bkT);if(a<=now)a=new Date(a.getTime()+864e5);out.push({at:a,k:'b',rid:'',title:'ব্যাকআপ নেওয়ার সময় হয়েছে',body:'জমি হিসাবের তথ্য নিরাপদ রাখতে ব্যাকআপ নিয়ে Drive বা WhatsApp-এ রাখুন।'})}
  return out.filter(x=>x.at.getTime()>now).sort((a,b)=>a.at-b.at);
 }
 const nid=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)%2000000000+1};
@@ -495,7 +499,7 @@ const GD=[
  {id:'photo',ic:'photo',t:'১১. কাগজপত্রের ছবি রাখা',s:['দলিল বা নামজারির ফর্মের নিচে <b>+ ছবি যোগ</b> চাপুন।','ক্যামেরা দিয়ে ছবি তুলুন বা গ্যালারি থেকে বেছে নিন। একসাথে কয়েকটি ছবি দেওয়া যায়।','ছবি ছোট করে রাখা হয় যাতে ফোনে জায়গা কম লাগে। বিবরণে ছবিতে চাপলে বড় করে দেখা যায়।','দলিলের PDF-এ ছবিগুলোও ছাপা হয়।']},
  {id:'trash',ic:'trash',t:'১২. সম্পাদনা, মুছা ও ট্র্যাশ',s:['যেকোনো এন্ট্রি খুলে <b>সম্পাদনা</b> চেপে তথ্য বদলান।','<b>মুছুন</b> চাপলে এন্ট্রি ট্র্যাশে যায়, সঙ্গে সঙ্গে মুছে যায় না।','মেনু → <b>ট্র্যাশ</b> থেকে <b>ফেরত আনুন</b> বা <b>স্থায়ীভাবে মুছুন</b>।'],go:'trash'},
  {id:'report',ic:'report',t:'১৩. রিপোর্ট, PDF, প্রিন্ট ও Excel',s:['মেনু → <b>রিপোর্ট ও প্রিন্ট</b>।','শুরুর ও শেষ তারিখ দিয়ে দলিলের তালিকা, নামজারির তালিকা, আদায়ের হিসাব, বাকীর তালিকা, শুনানির তালিকা বা সারসংক্ষেপ বেছে নিন।','<b>PDF তৈরি ও শেয়ার</b> চাপুন। শেয়ার থেকে প্রিন্টার, WhatsApp, Drive বা PDF ভিউয়ার বেছে নিন।','Excel-এ কাজ করতে <b>Excel (CSV) ফাইল</b> থেকে দলিল বা নামজারির ফাইল নিন।','যেকোনো একটি দলিল বা নামজারির PDF রসিদ নিতে সেটি খুলে <b>PDF</b> চাপুন।'],go:'reports'},
- {id:'notif',ic:'bell',t:'১৪. নোটিফিকেশন ও রিমাইন্ডার',s:['মেনু → <b>নোটিফিকেশন</b>।','শুনানির আগের দিন সন্ধ্যা ৬টায় আর শুনানির দিন সকাল ৮টায় রিমাইন্ডার আসে।','বাকী টাকা দেওয়ার দিন সকাল ৯টায়, আর অনেক দিন ব্যাকআপ না নিলে ব্যাকআপের রিমাইন্ডার আসে।','যেটা চান না সেটা বন্ধ করুন। <b>পরীক্ষামূলক নোটিফিকেশন</b> চেপে দেখে নিন ঠিকমতো আসছে কিনা।','নোটিফিকেশনে চাপলে সেই নামজারি সরাসরি খুলে যায়।'],tip:'কিছু ফোনে (Xiaomi, Oppo, Vivo, Realme) Settings → Battery থেকে জমি হিসাবকে "No restrictions" দিলে রিমাইন্ডার সময়মতো আসে।',go:'notif'},
+ {id:'notif',ic:'bell',t:'১৪. নোটিফিকেশন ও রিমাইন্ডার',s:['মেনু → <b>নোটিফিকেশন</b>।','শুনানির আগের দিন, শুনানির দিন, বাকী টাকা দেওয়ার দিন, আর অনেক দিন ব্যাকআপ না নিলে রিমাইন্ডার আসে।','প্রতিটি রিমাইন্ডারের পাশের ঘড়িতে চেপে নিজের পছন্দমতো সময় দিন। শুরুতে সন্ধ্যা ৬টা, সকাল ৮টা, সকাল ৯টা ও রাত ৮টা দেওয়া থাকে।','যেটা চান না সেটা বন্ধ করুন। <b>পরীক্ষামূলক নোটিফিকেশন</b> চেপে দেখে নিন ঠিকমতো আসছে কিনা।','নোটিফিকেশনে চাপলে সেই নামজারি সরাসরি খুলে যায়।'],tip:'কিছু ফোনে (Xiaomi, Oppo, Vivo, Realme) Settings → Battery থেকে জমি হিসাবকে "No restrictions" দিলে রিমাইন্ডার সময়মতো আসে।',go:'notif'},
  {id:'lock',ic:'lock',t:'১৫. অ্যাপ লক',s:['শুরুতে অ্যাপে কোনো লক থাকে না। লক চাইলে মেনু → <b>অ্যাপ লক</b> খুলুন।','<b>ফোনের লক দিয়ে</b> বেছে নিলে আঙুলের ছাপ, ফেস বা ফোনের নিজের PIN/প্যাটার্ন দিয়ে অ্যাপ খুলবে।','<b>অ্যাপের নিজস্ব PIN</b> বেছে নিলে ৪ থেকে ৬ সংখ্যার আলাদা PIN দুইবার দিন। মাঝপথে <b>বাতিল করুন</b> চাপলে লক চালু হবে না।','লক চালু করার পর অ্যাপ খুললে আর ১ মিনিটের বেশি বাইরে থেকে ফিরলে লক চাইবে।','PIN ভুলে গেলে লক পর্দায় <b>PIN ভুলে গেছেন?</b> চেপে রিসেট করুন। তথ্য মুছবে না।'],go:'lockset'},
  {id:'autobk',ic:'clock',t:'১৬. অটো ব্যাকআপ — ফোনের ব্যাকআপ ফোল্ডার',s:['মেনু → <b>ব্যাকআপ ও রিস্টোর</b>। অটো ব্যাকআপ শুরু থেকেই চালু থাকে (প্রতিদিন রাত ৯টা)।','<b>কত দিন পরপর</b> (প্রতিদিন, ৩ দিন, সপ্তাহ, ১৫ দিন, মাস), <b>কখন</b> আর <b>কতগুলো রাখবে</b> বেছে নিন।','ব্যাকআপ ছবিসহ ফোনের <b>Documents › JomiHisab › Backup</b> ফোল্ডারে তারিখসহ নামে জমা হয়, যেমন JomiHisab-Backup-2026-12-11_2100.json।','নির্দিষ্ট সময়ে অ্যাপ বন্ধ থাকলে পরের বার অ্যাপ খোলার সঙ্গে সঙ্গে ব্যাকআপ হয়ে যায়। নতুন তথ্য তো অ্যাপ খুলেই যোগ হয়, তাই কোনো তথ্য বাদ পড়ে না।','এছাড়া প্রতিটি পরিবর্তনের পর <b>Documents › JomiHisab</b> ফোল্ডারে একটি চলতি ব্যাকআপও হালনাগাদ হয়।','<b>এখনই ব্যাকআপ নিন</b> চাপলে সঙ্গে সঙ্গে একটি ব্যাকআপ হয়।'],tip:'এই ফোল্ডার ফোনের, অ্যাপের নয়। অ্যাপ মুছে ফেললেও ব্যাকআপ ফাইলগুলো ফোনে থেকে যায়।',go:'backup'},
  {id:'drive',ic:'cloud',t:'১৭. Google Drive-এ ব্যাকআপ ও নতুন ফোনে ফেরত আনা',s:['<b>ব্যাকআপ ও রিস্টোর</b> পাতায় <b>Google Drive-এ সেভ</b> চাপুন। শেয়ারের তালিকা থেকে <b>Drive</b> (Save to Drive) বেছে নিয়ে <b>Save</b> দিন।','ফোনে রাখা যেকোনো পুরোনো ব্যাকআপের পাশে <b>Drive</b> চেপেও সেটা Drive-এ পাঠানো যায়।','অটো ব্যাকআপের পর নোটিফিকেশন আসে, সেটায় চাপলেও সরাসরি Drive-এ রাখার অপশন খোলে।','নতুন ফোনে অ্যাপ ইনস্টল করে <b>ফাইল থেকে ফেরত আনুন</b> চাপুন, আর Drive থেকে ব্যাকআপ ফাইলটি বেছে নিন। ছবিসহ সব ফিরে আসবে।','একই ফোনে আগের অবস্থায় ফিরতে ফোনে রাখা ব্যাকআপের পাশে <b>ফেরত আনুন</b> চাপুন।'],tip:'সপ্তাহে অন্তত একবার Drive-এ ব্যাকআপ রাখুন। ফোন হারালে বা নষ্ট হলে এটাই ভরসা।',go:'backup'},
@@ -635,11 +639,11 @@ const V={
  reports(){const t=today(),f=t.slice(0,8)+'01';return `<div class="set"><section class="panel"><div class="ph"><h3>${I('cal')}সময়সীমা</h3></div><div class="fg"><div class="fl"><label for="rf">শুরুর তারিখ</label><input type="date" id="rf" value="${f}"></div><div class="fl"><label for="rt">শেষ তারিখ</label><input type="date" id="rt" value="${t}"></div></div><p class="note" style="margin-top:8px">খালি রাখলে সব সময়ের তথ্য আসবে।</p></section>
   <section class="panel"><div class="ph"><h3>${I('pdf')}PDF রিপোর্ট ও প্রিন্ট</h3></div><div class="row"><button class="btn" data-act="report" data-k="deed" data-r="1">${I('deed')}দলিলের তালিকা</button><button class="btn" data-act="report" data-k="mut" data-r="1">${I('mut')}নামজারির তালিকা</button><button class="btn" data-act="report" data-k="pay" data-r="1">${I('money')}আদায়ের হিসাব</button><button class="btn" data-act="report" data-k="due">${I('warn')}বাকীর তালিকা</button><button class="btn" data-act="report" data-k="hear">${I('cal')}শুনানির তালিকা</button><button class="btn" data-act="report" data-k="sum" data-r="1">${I('report')}সারসংক্ষেপ</button></div></section>
   <section class="panel"><div class="ph"><h3>${I('excel')}Excel (CSV) ফাইল</h3></div><div class="row"><button class="btn" data-act="csv" data-k="deed">দলিল</button><button class="btn" data-act="csv" data-k="mut">নামজারি</button></div></section></div>`},
- notif(){const n=NS(),u=upcoming().slice(0,30),sw=(k,b,s)=>`<label class="sw"><span><b>${b}</b><small>${s}</small></span><input type="checkbox" data-act="nset" data-k="${k}"${n[k]?' checked':''}></label>`;
-  return `<div class="set"><section class="panel"><div class="ph"><h3>${I('bell')}নোটিফিকেশন সেটিংস</h3></div>${LN?'':'<p class="note">নোটিফিকেশন শুধু মোবাইল অ্যাপে আসে। এখানে শুধু তালিকা দেখা যাবে।</p>'}
-   ${sw('on','নোটিফিকেশন চালু','সব রিমাইন্ডার একসাথে চালু বা বন্ধ')}${sw('eve','শুনানির আগের দিন সন্ধ্যা ৬টায়','আগামীকাল কার শুনানি আছে')}${sw('morn','শুনানির দিন সকাল ৮টায়','আজ কার শুনানি আছে')}${sw('pay','বাকী আদায়ের দিন সকাল ৯টায়','"বাকী টাকা দেওয়ার তারিখ" দেওয়া থাকলে')}${sw('bk','সাপ্তাহিক ব্যাকআপ রিমাইন্ডার','৭ দিন ব্যাকআপ না নিলে রাত ৮টায়')}
+ notif(){const n=NS(),u=upcoming().slice(0,30),sw=(k,b,s,tk)=>`<div class="sw"><label for="ns_${k}" style="flex:1;cursor:pointer"><span><b>${b}</b><small>${s}${tk?` · এখন: <b>${tfmt(n[tk])}</b>`:''}</small></span></label>${tk?`<input type="time" class="tm" data-act="ntime" data-k="${tk}" value="${esc(n[tk])}" aria-label="${b} সময়"${n[k]?'':' disabled'}>`:''}<input type="checkbox" id="ns_${k}" data-act="nset" data-k="${k}"${n[k]?' checked':''}></div>`;
+  return `<div class="set"><section class="panel"><div class="ph"><h3>${I('bell')}নোটিফিকেশন সেটিংস</h3></div>${LN?'':'<p class="note">নোটিফিকেশন শুধু মোবাইল অ্যাপে আসে। এখানে শুধু তালিকা দেখা যাবে।</p>'}<p class="note" style="margin-top:0">প্রতিটি রিমাইন্ডারের পাশের ঘড়িতে চেপে নিজের পছন্দমতো সময় দিন।</p>
+   ${sw('on','নোটিফিকেশন চালু','সব রিমাইন্ডার একসাথে চালু বা বন্ধ')}${sw('eve','শুনানির আগের দিন','আগামীকাল কার শুনানি আছে','eveT')}${sw('morn','শুনানির দিন','আজ কার শুনানি আছে','mornT')}${sw('pay','বাকী আদায়ের দিন','"বাকী টাকা দেওয়ার তারিখ" দেওয়া থাকলে','payT')}${sw('bk','সাপ্তাহিক ব্যাকআপ রিমাইন্ডার','৭ দিন ব্যাকআপ না নিলে','bkT')}
    ${LN?`<div class="row" style="margin-top:10px"><button class="btn sm" data-act="ntest">${I('bell')}পরীক্ষামূলক নোটিফিকেশন</button></div>`:''}</section>
-   <section class="panel"><div class="ph"><h3>${I('clock')}আসন্ন রিমাইন্ডার (${bn(u.length)})</h3></div>${u.length?`<ul class="mini">${u.map(x=>`<li><button ${x.rid?`data-act="open" data-id="${esc(x.rid)}"`:'data-go="backup"'}><span><strong>${esc(x.title)}</strong><small>${esc(x.body)}</small></span><em class="pill pill--gold">${fdate(ymd(x.at))} ${bn(pad2(x.at.getHours()))}:০০</em></button></li>`).join('')}</ul>`:empty('কোনো আসন্ন রিমাইন্ডার নেই','bell')}</section></div>`},
+   <section class="panel"><div class="ph"><h3>${I('clock')}আসন্ন রিমাইন্ডার (${bn(u.length)})</h3></div>${u.length?`<ul class="mini">${u.map(x=>`<li><button ${x.rid?`data-act="open" data-id="${esc(x.rid)}"`:'data-go="backup"'}><span><strong>${esc(x.title)}</strong><small>${esc(x.body)}</small></span><em class="pill pill--gold">${fdate(ymd(x.at))} ${bn(pad2(x.at.getHours()))}:${bn(pad2(x.at.getMinutes()))}</em></button></li>`).join('')}</ul>`:empty('কোনো আসন্ন রিমাইন্ডার নেই','bell')}</section></div>`},
  lockset(){const m=LM()||'off',o=(k,b,s,dis)=>`<label class="opt${m===k?' on':''}"><input type="radio" name="lm" data-act="lmset" data-k="${k}"${m===k?' checked':''}${dis?' disabled':''}><span><b>${b}</b><small>${s}</small></span></label>`;
   return `<div class="set"><section class="panel"><div class="ph"><h3>${I('lock')}অ্যাপ লক</h3></div><p>অ্যাপ খুললে এবং ১ মিনিটের বেশি বাইরে থাকার পর আবার লক হবে।</p>
   ${o('device','ফোনের লক দিয়ে (সুপারিশকৃত)','আঙুলের ছাপ, ফেস, অথবা ফোনের নিজের PIN/প্যাটার্ন',!BA)}${o('pin','অ্যাপের নিজস্ব PIN','৪ থেকে ৬ সংখ্যার আলাদা PIN')}${o('off','লক বন্ধ','অ্যাপ খুললেই সরাসরি ড্যাশবোর্ড')}
@@ -754,7 +758,7 @@ async function save(){
 }
 
 /* ---------- reports ---------- */
-const paper=(t,sub,body,w)=>{const o=org();return `<div class="paper${w?' w':''}"><div class="phd"><div><h2>${t}</h2>${o.name?`<p><b>${esc(o.name)}</b>${o.owner?' · '+esc(o.owner):''}${o.license?' · সনদ '+H(o.license):''}</p>`:''}${o.addr||o.phone?`<p>${esc(o.addr||'')}${o.phone?' · মোবাইল '+H(o.phone):''}</p>`:''}${sub?`<p>${sub}</p>`:''}</div><div class="pdt">তারিখ: ${fdate(today())}<br>${bangla(new Date())}</div></div>${body}<div class="pft">জমি হিসাব · জমি রেজিস্ট্রেশন ও নামজারি হিসাব</div></div>`};
+const paper=(t,sub,body,w)=>{const o=org();return `<div class="paper${w?' w':''}"><div class="phd"><div><h2>${t}</h2>${o.name?`<p><b>${esc(o.name)}</b>${o.owner?' · '+esc(o.owner):''}${o.license?' · সনদ '+H(o.license):''}</p>`:''}${o.addr||o.phone?`<p>${esc(o.addr||'')}${o.phone?' · মোবাইল '+H(o.phone):''}</p>`:''}${sub?`<p>${sub}</p>`:''}</div><div class="pdt">তারিখ: ${fdate(today())} · ${bangla(new Date())}</div></div>${body}<div class="pft">জমি হিসাব · জমি রেজিস্ট্রেশন ও নামজারি হিসাব</div></div>`};
 const inR=(d,f,t)=>(!f||(d||'')>=f)&&(!t||(d||'')<=t&&!!d);
 function listReport(k,useRange){
  const f=useRange?($('#rf')?.value||''):'',t=useRange?($('#rt')?.value||''):'',rng=(f||t)?`সময়: ${f?fdate(f):'শুরু'} থেকে ${t?fdate(t):'আজ'} · `:'';
@@ -867,6 +871,7 @@ const A={
  demoadd:async()=>{await seedDemo();changed();toast('ডেমো তথ্য যোগ হয়েছে')},
  prest:async e=>{try{const r=await FSP.readFile({path:e.dataset.p,directory:'DOCUMENTS',encoding:'utf8'});importData(JSON.parse(r.data))}catch{toast('ফাইলটি পড়া যায়নি')}},
  orgsave:()=>{const o={};for(const k of ['name','owner','license','phone','addr'])o[k]=$('#o_'+k).value.trim();ls.set('jr_orginfo',JSON.stringify(o));ls.set('jr_org',o.name);render();toast('সংরক্ষিত হয়েছে')},
+ ntime:e=>{if(!/^\d\d:\d\d$/.test(e.value))return;const n=NS();n[e.dataset.k]=e.value;ls.set('jr_notif',JSON.stringify(n));resched();toast('সময় সংরক্ষিত হয়েছে: '+tfmt(e.value));render()},
  nset:e=>{const n=NS();n[e.dataset.k]=e.checked;ls.set('jr_notif',JSON.stringify(n));if(LN&&e.checked)LN.requestPermissions().catch(()=>{});resched();render()},
  ntest:async()=>{try{await LN.requestPermissions();await LN.schedule({notifications:[{id:7,title:'জমি হিসাব',body:'নোটিফিকেশন ঠিকমতো কাজ করছে।',schedule:{at:new Date(Date.now()+5000),allowWhileIdle:true},channelId:'jomi'}]});toast('৫ সেকেন্ড পর নোটিফিকেশন আসবে')}catch{toast('নোটিফিকেশনের অনুমতি দিন')}},
  lmset:async e=>{const k=e.dataset.k,m=LM()||'off';if(k===m)return;if(!await verifyNow()){toast('যাচাই হয়নি');render();return}
@@ -880,10 +885,10 @@ const A={
 };
 document.addEventListener('click',e=>{
  const g=e.target.closest('[data-go]');if(g){go(g.dataset.go,g.dataset.mf);return}
- const a=e.target.closest('[data-act]');if(a&&A[a.dataset.act]&&a.type!=='checkbox'&&a.type!=='radio'&&a.tagName!=='SELECT'){e.preventDefault();A[a.dataset.act](a);return}
+ const a=e.target.closest('[data-act]');if(a&&A[a.dataset.act]&&a.type!=='checkbox'&&a.type!=='radio'&&a.type!=='time'&&a.tagName!=='SELECT'){e.preventDefault();A[a.dataset.act](a);return}
  if(e.target.id==='ov')closeSheet();if(e.target.id==='scrim')closeDrawer();
 });
-document.addEventListener('change',e=>{const a=e.target.closest('[data-act]');if(a&&(a.type==='checkbox'||a.type==='radio'||a.tagName==='SELECT')&&A[a.dataset.act])A[a.dataset.act](a)});
+document.addEventListener('change',e=>{const a=e.target.closest('[data-act]');if(a&&(a.type==='checkbox'||a.type==='radio'||a.type==='time'||a.tagName==='SELECT')&&A[a.dataset.act])A[a.dataset.act](a)});
 document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;renderList()}else if(e.target.id==='gq'){$('#gdl').innerHTML=gdHTML(e.target.value)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#viewer').hidden)$('#viewer').hidden=true;else if(!$('#ov').hidden&&$('#dlg').hidden)closeSheet();else closeDrawer()}});
 window.addEventListener('afterprint',()=>{$('#printArea').innerHTML=''});
