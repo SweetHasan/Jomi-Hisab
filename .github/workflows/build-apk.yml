@@ -35,7 +35,19 @@ jobs:
         run: npx cap add android
 
       - name: App icon and splash
-        run: npx capacitor-assets generate --android --iconBackgroundColor '#073b25' --iconBackgroundColorDark '#073b25' --splashBackgroundColor '#073b25' --splashBackgroundColorDark '#073b25'
+        run: npx capacitor-assets generate --android --iconBackgroundColor '#0B132B' --iconBackgroundColorDark '#0B132B' --splashBackgroundColor '#0B132B' --splashBackgroundColorDark '#0B132B'
+
+      - name: Notification icon and storage permission
+        run: |
+          mkdir -p android/app/src/main/res/drawable
+          cat > android/app/src/main/res/drawable/ic_stat_jomi.xml <<'XML'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+            <path android:fillColor="#FFFFFFFF" android:pathData="M6,2h9l5,5v15H6z M14,3.5V8h4.5z M8.5,12v1.6h9V12z M8.5,15.5v1.6h6.5v-1.6z"/>
+          </vector>
+          XML
+          sed -i 's|<uses-permission android:name="android.permission.INTERNET" />|<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="29" />|' android/app/src/main/AndroidManifest.xml
+          sed -i 's|<application|<application android:requestLegacyExternalStorage="true"|' android/app/src/main/AndroidManifest.xml
+          grep -n "permission\|application" android/app/src/main/AndroidManifest.xml
 
       - name: Sync web files
         run: npx cap sync android
@@ -43,7 +55,7 @@ jobs:
       - name: Set version
         run: |
           sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/" android/app/build.gradle
-          sed -i "s/versionName \"1.0\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
+          sed -i "s/versionName \"1.0\"/versionName \"2.0.${{ github.run_number }}\"/" android/app/build.gradle
 
       - name: Use the fixed signing key (so updates install over the old app)
         run: |
@@ -66,6 +78,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v1.0.${{ github.run_number }}" jomi-hisab.apk \
-            --title "জমি হিসাব v1.0.${{ github.run_number }}" \
+          gh release create "v2.0.${{ github.run_number }}" jomi-hisab.apk \
+            --title "জমি হিসাব v2.0.${{ github.run_number }}" \
             --notes "ফোনে ইনস্টল করতে নিচের jomi-hisab.apk ফাইলটি নামান।"

@@ -1,14 +1,17 @@
 {
   "name": "jomi-hisab-app",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "description": "জমি রেজিস্ট্রেশন ও নামজারি হিসাব - Android app",
   "dependencies": {
+    "@aparajita/capacitor-biometric-auth": "9.1.2",
     "@capacitor/android": "7.6.11",
     "@capacitor/app": "7.1.2",
     "@capacitor/core": "7.6.11",
     "@capacitor/filesystem": "7.1.9",
+    "@capacitor/local-notifications": "7.0.7",
     "@capacitor/share": "7.0.4",
+    "@capacitor/status-bar": "7.0.6",
     "html2pdf.js": "0.10.1"
   },
   "devDependencies": {

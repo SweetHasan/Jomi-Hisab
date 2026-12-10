@@ -4,5 +4,11 @@
   "webDir": "www",
   "android": {
     "adjustMarginsForEdgeToEdge": "force"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_jomi",
+      "iconColor": "#C5A880"
+    }
   }
 }
