@@ -784,7 +784,9 @@ async function recReport(r){
  const t=dd?'দলিলের বিবরণ':'নামজারির হিসাব ও রসিদ';
  preview(t,paper(t,dd?'দলিল নং '+H(r.deedNo):'কাস্টমার: '+esc(r.custName),rows(r)+(r.pays?.length?`<p><b>জমার ইতিহাস:</b> ${r.pays.map(p=>fdate(p.d)+' — '+tk(+p.a||0)).join(', ')}</p>`:'')+(im?`<div class="pim">${im}</div>`:'')),(dd?'dolil-'+en(r.deedNo):'namjari-'+en(r.appNo||r.custName)).replace(/[^\w.-]+/g,'_')+'.pdf',false);
 }
-function preview(t,html,fn,land,keep){S.curView='report';S.pdf={fn,land,keep};openSheet(t,`<div class="scroll">${html}</div><p class="note" style="margin-top:10px">প্রিন্ট করতে PDF তৈরি করে শেয়ার থেকে প্রিন্টার বা PDF ভিউয়ার বেছে নিন।</p>`,(CAP?'':`<button class="btn" data-act="print">প্রিন্ট</button>`)+`<button class="btn g" data-act="pdf">${I('share')}PDF তৈরি ও শেয়ার</button>`)}
+function preview(t,html,fn,land,keep){S.curView='report';S.pdf={fn,land,keep};openSheet(t,`<div class="scroll">${html}</div><p class="note" style="margin-top:10px">প্রিন্ট করতে PDF তৈরি করে শেয়ার থেকে প্রিন্টার বা PDF ভিউয়ার বেছে নিন।</p>`,(CAP?'':`<button class="btn" data-act="print">প্রিন্ট</button>`)+`<button class="btn g" data-act="pdf">${I('share')}PDF তৈরি ও শেয়ার</button>`);requestAnimationFrame(fitPaper)}
+function fitPaper(){const sc=$('#shB .scroll'),pp=sc&&sc.querySelector('.paper');if(!pp)return;pp.style.zoom='';const z=Math.min(1,(sc.clientWidth-2)/pp.offsetWidth);if(z<1)pp.style.zoom=String(z)}
+addEventListener('resize',()=>{if(S.curView==='report')fitPaper()});
 let h2p=null;const loadPDF=()=>h2p||(h2p=new Promise((res,rej)=>{const s=document.createElement('script');s.src='js/html2pdf.bundle.min.js';s.onload=()=>res(window.html2pdf);s.onerror=()=>{h2p=null;rej()};document.head.appendChild(s)}));
 const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)});
 async function saveFile(filename,data,dlgT){
@@ -796,11 +798,11 @@ async function saveFile(filename,data,dlgT){
  try{const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);return true}catch{toast('ফাইল নামানো যায়নি');return false}
 }
 const lastBk=()=>{const t=+ls.get('jr_bk')||0;if(!t)return 'এখনো কোনো ব্যাকআপ নেওয়া হয়নি।';const d=Math.floor((Date.now()-t)/864e5);return 'শেষ ব্যাকআপ: '+(d?bn(d)+' দিন আগে।':'আজ।')};
-async function pdfBlob(el,land){const lib=await loadPDF();return lib().set({margin:8,image:{type:'jpeg',quality:.95},html2canvas:{scale:2,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'a4',orientation:land?'landscape':'portrait'},pagebreak:{mode:['css','legacy'],avoid:'tr'}}).from(el).outputPdf('blob')}
+async function pdfBlob(el,land){const lib=await loadPDF();return lib().set({margin:8,image:{type:'jpeg',quality:.95},html2canvas:{scale:2,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'a4',orientation:land?'landscape':'portrait'},pagebreak:{mode:['css','legacy'],avoid:['tr','h4','.phd']}}).from(el).outputPdf('blob')}
 async function keepPDF(fn,blob){if(!FSP)return false;try{if(!S.fsPerm){try{await FSP.requestPermissions()}catch{}S.fsPerm=1}await FSP.writeFile({path:'JomiHisab/PDF/'+fn,data:await b64(blob),directory:'DOCUMENTS',recursive:true});return true}catch{return false}}
 async function makePDF(b){
  b.disabled=true;const o=b.innerHTML;b.textContent='তৈরি হচ্ছে…';
- try{const blob=await pdfBlob($('#shB .paper'),S.pdf.land);if(S.pdf.keep&&await keepPDF(S.pdf.fn,blob))toast('ফোনের Documents/JomiHisab/PDF ফোল্ডারে সেভ হয়েছে');await saveFile(S.pdf.fn,blob)}
+ try{const el=$('#shB .paper'),z=el.style.zoom;el.style.zoom='';let blob;try{blob=await pdfBlob(el,S.pdf.land)}finally{el.style.zoom=z}if(S.pdf.keep&&await keepPDF(S.pdf.fn,blob))toast('ফোনের Documents/JomiHisab/PDF ফোল্ডারে সেভ হয়েছে');await saveFile(S.pdf.fn,blob)}
  catch{toast('PDF তৈরি করা যায়নি')}
  b.disabled=false;b.innerHTML=o;
 }
