@@ -1,0 +1,294 @@
+package com.jomihisab.app;
+
+import android.app.AlarmManager;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.ContentResolver;
+import android.content.ContentValues;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.util.Base64;
+import androidx.core.app.NotificationCompat;
+import androidx.core.content.FileProvider;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Calendar;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+
+/** Downloads to the phone's Download folder, and the app backup that runs by the phone's clock even when the app is closed. */
+@CapacitorPlugin(name = "JomiNative")
+public class JomiNativePlugin extends Plugin {
+
+    static final String PREFS = "jomi_native";
+    static final String CH_BK = "jomi_backup";
+    static final String CH_DL = "jomi_download";
+    static final String ROOT = "JomiHisab";
+    static final String APP_DIR = "অ্যাপ ব্যাকআপ";
+    static final String SNAP = "jomi-snap.json";
+    static String pendingOpen = null;
+
+    // ------------------------------------------------------------------ download
+    @PluginMethod
+    public void save(PluginCall call) {
+        String name = safe(call.getString("name", "file"));
+        String mime = call.getString("mime", "application/octet-stream");
+        String data = call.getString("data");
+        String src = call.getString("src");
+        if (data == null && src == null) { call.reject("no data"); return; }
+        getBridge().execute(() -> {
+            try {
+                byte[] bytes = data != null ? Base64.decode(data, Base64.DEFAULT) : readAll(new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), src));
+                Uri uri = saveToDownloads(getContext(), bytes, name, mime);
+                notifyDownload(getContext(), uri, name, mime);
+                JSObject r = new JSObject();
+                r.put("uri", uri.toString());
+                r.put("path", "Download/" + ROOT + "/" + name);
+                call.resolve(r);
+            } catch (Exception e) {
+                call.reject(String.valueOf(e.getMessage()));
+            }
+        });
+    }
+
+    @PluginMethod
+    public void open(PluginCall call) {
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            i.setDataAndType(Uri.parse(call.getString("uri")), call.getString("mime", "*/*"));
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("no app");
+        }
+    }
+
+    static Uri saveToDownloads(Context c, byte[] bytes, String name, String mime) throws Exception {
+        if (Build.VERSION.SDK_INT >= 29) {
+            ContentResolver cr = c.getContentResolver();
+            ContentValues v = new ContentValues();
+            v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+            v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+            v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/" + ROOT);
+            Uri uri = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+            if (uri == null) throw new IllegalStateException("insert failed");
+            try (OutputStream os = cr.openOutputStream(uri)) {
+                if (os == null) throw new IllegalStateException("no stream");
+                os.write(bytes);
+            }
+            return uri;
+        }
+        File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), ROOT);
+        //noinspection ResultOfMethodCallIgnored
+        dir.mkdirs();
+        File f = new File(dir, name);
+        int n = 2;
+        String base = name, ext = "";
+        int dot = name.lastIndexOf('.');
+        if (dot > 0) { base = name.substring(0, dot); ext = name.substring(dot); }
+        while (f.exists()) f = new File(dir, base + " (" + (n++) + ")" + ext);
+        try (FileOutputStream os = new FileOutputStream(f)) { os.write(bytes); }
+        return FileProvider.getUriForFile(c, c.getPackageName() + ".fileprovider", f);
+    }
+
+    static void notifyDownload(Context c, Uri uri, String name, String mime) {
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            i.setDataAndType(uri, mime);
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            PendingIntent pi = PendingIntent.getActivity(c, name.hashCode(), i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            channels(c);
+            NotificationCompat.Builder b = new NotificationCompat.Builder(c, CH_DL)
+                .setSmallIcon(c.getResources().getIdentifier("ic_stat_jomi", "drawable", c.getPackageName()))
+                .setContentTitle("ডাউনলোড সম্পন্ন")
+                .setContentText(name)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(name + "\nফোনের Download › " + ROOT + " ফোল্ডারে রাখা হয়েছে। খুলতে চাপুন।"))
+                .setColor(0xFFC5A880)
+                .setAutoCancel(true)
+                .setContentIntent(pi);
+            ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(("dl" + name).hashCode(), b.build());
+        } catch (Exception ignored) { }
+    }
+
+    // ------------------------------------------------------------------ scheduled app backup
+    /** {on, every, hour, keep, notify, last} — saved, and the next alarm is set by the phone's clock. */
+    @PluginMethod
+    public void schedule(PluginCall call) {
+        SharedPreferences.Editor e = prefs(getContext()).edit();
+        e.putBoolean("on", call.getBoolean("on", true));
+        e.putInt("every", Math.max(1, call.getInt("every", 1)));
+        e.putInt("hour", call.getInt("hour", 21));
+        e.putInt("keep", Math.max(1, call.getInt("keep", 7)));
+        e.putBoolean("notify", call.getBoolean("notify", true));
+        Double last = call.getDouble("last");
+        if (last != null && last.longValue() > prefs(getContext()).getLong("last", 0)) e.putLong("last", last.longValue());
+        e.apply();
+        long at = arm(getContext());
+        JSObject r = new JSObject();
+        r.put("next", at);
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void status(PluginCall call) {
+        SharedPreferences p = prefs(getContext());
+        JSObject r = new JSObject();
+        r.put("last", p.getLong("last", 0));
+        r.put("file", p.getString("file", ""));
+        r.put("next", p.getLong("next", 0));
+        r.put("exact", canExact(getContext()));
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void consumeOpen(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("page", pendingOpen == null ? "" : pendingOpen);
+        pendingOpen = null;
+        call.resolve(r);
+    }
+
+    static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
+
+    static boolean canExact(Context c) {
+        if (Build.VERSION.SDK_INT < 31) return true;
+        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        return am != null && am.canScheduleExactAlarms();
+    }
+
+    static long nextTime(Context c) {
+        SharedPreferences p = prefs(c);
+        long last = p.getLong("last", 0), now = System.currentTimeMillis();
+        if (last <= 0) return now + 60_000L;
+        Calendar k = Calendar.getInstance();
+        k.setTimeInMillis(last);
+        k.add(Calendar.DAY_OF_MONTH, p.getInt("every", 1));
+        k.set(Calendar.HOUR_OF_DAY, p.getInt("hour", 21));
+        k.set(Calendar.MINUTE, 0);
+        k.set(Calendar.SECOND, 0);
+        k.set(Calendar.MILLISECOND, 0);
+        long t = k.getTimeInMillis();
+        return t <= now ? now + 60_000L : t;
+    }
+
+    static PendingIntent alarmIntent(Context c) {
+        Intent i = new Intent(c, BackupReceiver.class).setAction("com.jomihisab.app.BACKUP");
+        return PendingIntent.getBroadcast(c, 7001, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    static long arm(Context c) {
+        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        PendingIntent pi = alarmIntent(c);
+        if (am == null) return 0;
+        am.cancel(pi);
+        if (!prefs(c).getBoolean("on", true)) { prefs(c).edit().putLong("next", 0).apply(); return 0; }
+        long at = nextTime(c);
+        try {
+            if (canExact(c)) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+            else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+        } catch (SecurityException se) {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+        }
+        prefs(c).edit().putLong("next", at).apply();
+        return at;
+    }
+
+    /** Copies the latest data (kept by the app after every change) into Documents/JomiHisab/অ্যাপ ব্যাকআপ/<date>/. */
+    static String runBackup(Context c) throws Exception {
+        File snap = new File(c.getFilesDir(), SNAP);
+        if (!snap.exists() || snap.length() < 20) return null;
+        Calendar now = Calendar.getInstance();
+        String st = new SimpleDateFormat("yyyy-MM-dd_HHmm", Locale.US).format(now.getTime());
+        File dir = new File(new File(new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), ROOT), APP_DIR), st);
+        //noinspection ResultOfMethodCallIgnored
+        dir.mkdirs();
+        String fn = "জমি-হিসাব-অ্যাপ-ব্যাকআপ_" + st + ".json";
+        File out = new File(dir, fn);
+        try (InputStream in = new FileInputStream(snap); OutputStream os = new FileOutputStream(out)) {
+            byte[] b = new byte[65536];
+            int n;
+            while ((n = in.read(b)) > 0) os.write(b, 0, n);
+        }
+        SharedPreferences p = prefs(c);
+        p.edit().putLong("last", System.currentTimeMillis()).putString("file", st + "/" + fn).apply();
+        prune(dir.getParentFile(), p.getInt("keep", 7));
+        return st + "/" + fn;
+    }
+
+    static void prune(File parent, int keep) {
+        String[] names = parent.list();
+        if (names == null) return;
+        List<String> ds = new ArrayList<>();
+        for (String n : names) if (n.matches("\\d{4}-\\d\\d-\\d\\d_\\d{4}")) ds.add(n);
+        Collections.sort(ds);
+        for (int i = 0; i < ds.size() - keep; i++) del(new File(parent, ds.get(i)));
+    }
+
+    static void del(File f) {
+        File[] k = f.listFiles();
+        if (k != null) for (File x : k) del(x);
+        //noinspection ResultOfMethodCallIgnored
+        f.delete();
+    }
+
+    static void notifyBackup(Context c, String file) {
+        try {
+            channels(c);
+            Intent i = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
+            if (i == null) return;
+            i.putExtra("jomi_open", "backup");
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            PendingIntent pi = PendingIntent.getActivity(c, 7002, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            String body = "ফোনের Documents › " + ROOT + " › " + APP_DIR + " ফোল্ডারে রাখা হয়েছে। ডাউনলোড করতে চাপুন।";
+            NotificationCompat.Builder b = new NotificationCompat.Builder(c, CH_BK)
+                .setSmallIcon(c.getResources().getIdentifier("ic_stat_jomi", "drawable", c.getPackageName()))
+                .setContentTitle("অ্যাপ ব্যাকআপ নেওয়া হয়েছে")
+                .setContentText(body)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(body + "\nফাইল: " + file))
+                .setColor(0xFFC5A880)
+                .setAutoCancel(true)
+                .setContentIntent(pi);
+            ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(7003, b.build());
+        } catch (Exception ignored) { }
+    }
+
+    static void channels(Context c) {
+        if (Build.VERSION.SDK_INT < 26) return;
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        nm.createNotificationChannel(new NotificationChannel(CH_BK, "অটো ব্যাকআপ", NotificationManager.IMPORTANCE_DEFAULT));
+        nm.createNotificationChannel(new NotificationChannel(CH_DL, "ডাউনলোড", NotificationManager.IMPORTANCE_DEFAULT));
+    }
+
+    static byte[] readAll(File f) throws Exception {
+        try (InputStream in = new FileInputStream(f)) {
+            byte[] b = new byte[(int) f.length()];
+            int off = 0, n;
+            while (off < b.length && (n = in.read(b, off, b.length - off)) > 0) off += n;
+            return off == b.length ? b : Arrays.copyOf(b, off);
+        }
+    }
+
+    static String safe(String n) {
+        n = n.replaceAll("[\\\\/:*?\"<>|\\n\\r]", "_").trim();
+        return n.isEmpty() ? "file" : n;
+    }
+}

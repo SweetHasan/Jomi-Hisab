@@ -49,6 +49,9 @@ jobs:
           sed -i 's|<application|<application android:requestLegacyExternalStorage="true"|' android/app/src/main/AndroidManifest.xml
           grep -n "permission\|application" android/app/src/main/AndroidManifest.xml
 
+      - name: Native backup and download code
+        run: python3 native/patch_android.py
+
       - name: Put the version number into the app
         run: sed -i "s/const VER='[^']*'/const VER='2.0.${{ github.run_number }}'/" www/index.html
 
