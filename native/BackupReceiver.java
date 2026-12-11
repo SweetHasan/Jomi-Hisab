@@ -4,7 +4,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 
-/** Fires at the backup time (phone clock), after a restart and after an app update. */
+/** Fires at the backup times (phone clock), after a restart and after an app update. */
 public class BackupReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent intent) {
@@ -20,7 +20,9 @@ public class BackupReceiver extends BroadcastReceiver {
                         if (f != null && JomiNativePlugin.prefs(ctx).getBoolean("notify", true)) JomiNativePlugin.notifyBackup(ctx, f);
                     } catch (Exception ignored) { }
                 }
+                if ("com.jomihisab.app.DOCBACKUP".equals(act)) DocBackupService.startDue(ctx);
                 JomiNativePlugin.arm(ctx);
+                JomiNativePlugin.armDoc(ctx);
             } finally {
                 pr.finish();
             }

@@ -351,6 +351,7 @@ const uid=p=>p+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)
 const ls={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch{return false}},del(k){try{localStorage.removeItem(k)}catch{}}};
 const lj=(k,d)=>{try{const v=JSON.parse(ls.get(k)||'null');return v??d}catch{return d}};
 const CAP=window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()?window.Capacitor.Plugins:null;
+const BGM=/[?&]bg=1(&|$)/.test(location.search)&&!!window.JomiBG;
 const idb=(()=>{let p;const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('jomi',1);r.onupgradeneeded=()=>r.result.createObjectStore('photos');r.onsuccess=()=>res(r.result);r.onerror=()=>{p=null;rej(r.error)}}));
  const tx=async(m,f)=>{const d=await open();return new Promise((res,rej)=>{const t=d.transaction('photos',m);const q=f(t.objectStore('photos'));t.oncomplete=()=>res(q.result);t.onerror=()=>rej(t.error)})};
  return{get:k=>tx('readonly',s=>s.get(k)),set:(k,v)=>tx('readwrite',s=>s.put(v,k)),del:k=>tx('readwrite',s=>s.delete(k))}})();
@@ -490,7 +491,7 @@ function upcoming(){
    if(n.morn){const a=atT(new Date(d),n.mornT);out.push({at:a,k:'m',rid:r.id,title:'আজ নামজারি শুনানি',body:who})}}
   if(n.pay&&isD(r.payDate)&&due(r)>0){const a=atT(new Date(r.payDate+'T00:00:00'),n.payT);out.push({at:a,k:'p',rid:r.id,title:'আজ বাকী টাকা দেওয়ার দিন',body:`${r.custName} · বাকী ${tk(due(r))}${r.mobile?' · '+bn(r.mobile):''}`})}
  }
- if(FSP&&live().length){const b=BS(),d=DS();if(!NAT&&b.on&&b.notify){const a=new Date(nextBk().getTime()+10*6e4);if(a>now)out.push({at:a,k:'ab',rid:'',title:'অ্যাপ ব্যাকআপের সময় হয়েছে',body:'জমি হিসাব একবার খুলুন, অ্যাপ ব্যাকআপ নিজে থেকে হয়ে যাবে।'})}if(d.on&&d.notify){const a=nextDoc();if(a>now)out.push({at:a,k:'db',rid:'',title:'ডকুমেন্ট PDF ব্যাকআপের সময় হয়েছে',body:'এখানে চাপুন। অ্যাপ খুললেই সব PDF নিজে থেকে তৈরি হয়ে '+DOCN+' ফোল্ডারে জমা হবে।'})}}
+ if(FSP&&live().length){const b=BS(),d=DS();if(!NAT&&b.on&&b.notify){const a=new Date(nextBk().getTime()+10*6e4);if(a>now)out.push({at:a,k:'ab',rid:'',title:'অ্যাপ ব্যাকআপের সময় হয়েছে',body:'জমি হিসাব একবার খুলুন, অ্যাপ ব্যাকআপ নিজে থেকে হয়ে যাবে।'})}if(d.on&&d.notify&&!NAT){const a=nextDoc();if(a>now)out.push({at:a,k:'db',rid:'',title:'ডকুমেন্ট PDF ব্যাকআপের সময় হয়েছে',body:'এখানে চাপুন। অ্যাপ খুললেই সব PDF নিজে থেকে তৈরি হয়ে '+DOCN+' ফোল্ডারে জমা হবে।'})}}
  if(n.bk&&live().length){let a=new Date(Math.max((+ls.get('jr_bk')||Date.now())+7*864e5,now+36e5));atT(a,n.bkT);if(a<=now)a=new Date(a.getTime()+864e5);out.push({at:a,k:'b',rid:'',title:'ব্যাকআপ নেওয়ার সময় হয়েছে',body:'অনেক দিন ব্যাকআপ ডাউনলোড করা হয়নি। ব্যাকআপ পাতা থেকে ডাউনলোড করে নিজের নিরাপদ জায়গায় রাখুন।'})}
  return out.filter(x=>x.at.getTime()>now).sort((a,b)=>a.at-b.at);
 }
@@ -513,9 +514,11 @@ async function notifInit(){
 const FSP=CAP&&CAP.Filesystem;
 const BKDIR='JomiHisab/অ্যাপ ব্যাকআপ',DOCDIR='JomiHisab/ডকুমেন্ট PDF ব্যাকআপ',BKN='অ্যাপ ব্যাকআপ',DOCN='ডকুমেন্ট PDF ব্যাকআপ';
 const NAT=CAP?(CAP.JomiNative||(window.Capacitor.registerPlugin?window.Capacitor.registerPlugin('JomiNative'):null)):null;
-async function natSched(){if(!NAT)return;try{await NAT.schedule({...BS(),last:+ls.get('jr_mfullAt')||0})}catch{}}
-async function natSync(){if(!NAT)return;try{const r=await NAT.status();if(r&&+r.last>(+ls.get('jr_mfullAt')||0)){ls.set('jr_mfullAt',String(+r.last));if(r.file)ls.set('jr_mfile',r.file);if(S.page==='backup')render()}}catch{}}
-async function natOpen(){if(!NAT)return;try{const r=await NAT.consumeOpen();if(r&&r.page==='backup'){const run=()=>go('backup');S.unlocked?run():(L.after=run)}}catch{}}
+async function natSched(){if(!NAT)return;try{await NAT.schedule({...BS(),last:+ls.get('jr_mfullAt')||0})}catch{}try{await NAT.docSchedule({...DS(),last:+ls.get('jr_dAt')||0})}catch{}}
+let natD={};async function natSync(){if(!NAT)return;try{const r=await NAT.status();if(!r)return;natD=r;let ch=0;if(+r.last>(+ls.get('jr_mfullAt')||0)){ls.set('jr_mfullAt',String(+r.last));if(r.file)ls.set('jr_mfile',r.file);ch=1}
+ if(+r.dlast>(+ls.get('jr_dAt')||0)){ls.set('jr_dAt',String(+r.dlast));ls.set('jr_dLast',JSON.stringify({folder:r.dfolder||'',ok:+r.dok||0,fail:+r.dfail||0}));S.dErr=+r.dfail?bn(+r.dfail)+'টি PDF তৈরি হয়নি':'';ch=1}
+ if(ch&&S.page==='backup')render()}catch{}}
+async function natOpen(){if(!NAT)return;try{const r=await NAT.consumeOpen();if(r&&(r.page==='backup'||r.page==='docbackup')){const run=()=>{go('backup');if(r.page==='docbackup')setTimeout(()=>{docRun(true)},800)};S.unlocked?run():(L.after=run)}}catch{}}
 const ub=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
 const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 const crc32=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRCT[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0};
@@ -566,31 +569,45 @@ const DS=()=>({on:true,every:7,hour:22,keep:3,notify:true,...lj('jr_dset',{})});
 function nextDoc(){const s=DS(),last=+ls.get('jr_dAt')||0;if(!last){const d=new Date();d.setHours(+s.hour||0,0,0,0);return d}const d=new Date(last);d.setDate(d.getDate()+(+s.every||7));d.setHours(+s.hour||0,0,0,0);return d}
 const fsafe=x=>String(x||'').replace(/[\\/:*?"<>|\n\r\t]+/g,' ').replace(/\s+/g,' ').trim().slice(0,70)||'নাম-নেই';
 let docBusy=false;
+function docJobs(){const jobs=[],used=new Set(),add=(p,mk)=>{while(used.has(p))p=p.replace(/\.pdf$/,'-২.pdf');used.add(p);jobs.push([p,mk])};
+ for(const [k,n] of [['glance','০১ একনজরে দলিল ও নামজারি'],['deed','০২ দলিলের তালিকা'],['mut','০৩ নামজারির তালিকা'],['due','০৪ বাকীর তালিকা'],['hear','০৫ শুনানির তালিকা'],['pay','০৬ আদায়ের হিসাব'],['sum','০৭ সারসংক্ষেপ']])add('রিপোর্ট/'+n+'.pdf',()=>listReport(k,false,true));
+ for(const r of deeds())add('দলিল/দলিল-'+fsafe(en(r.deedNo))+' '+fsafe(r.buyerName)+'.pdf',()=>recReport(r,true));
+ for(const r of muts())add('নামজারি/নামজারি-'+fsafe(en(r.appNo||'নম্বর-নেই'))+' '+fsafe(r.custName)+'.pdf',()=>recReport(r,true));
+ for(const g of people())add('ব্যক্তি/'+fsafe(g.name)+(g.mob?' '+g.mob:'')+'.pdf',()=>personReport(g,true));
+ return jobs}
+async function docMake(write,prog){const jobs=docJobs(),box=document.createElement('div');box.id='pdfTmp';document.body.appendChild(box);let ok=0,fail=0;
+ try{for(let i=0;i<jobs.length;i++){const [path,mk]=jobs[i];if(prog)prog(bn(i+1)+'/'+bn(jobs.length)+' PDF তৈরি হচ্ছে…');
+   try{const o=await mk();box.innerHTML=o[1];const blob=await pdfBlob(box.firstElementChild,o[3]);await write(path,await b64(blob));ok++}catch(e){fail++}}}
+ finally{box.remove()}
+ return {ok,fail,total:jobs.length}}
 async function docBackup(prog){
  if(!FSP||docBusy||!live().length)return null;docBusy=true;S.dProg='শুরু হচ্ছে…';
- const folder=stamp(new Date()),base=DOCDIR+'/'+folder,box=document.createElement('div');box.id='pdfTmp';document.body.appendChild(box);let ok=0,fail=0;
+ const folder=stamp(new Date()),base=DOCDIR+'/'+folder;
  try{if(!S.fsPerm){try{await FSP.requestPermissions()}catch{}S.fsPerm=1}
-  const jobs=[];
-  for(const [k,n] of [['glance','০১ একনজরে দলিল ও নামজারি'],['deed','০২ দলিলের তালিকা'],['mut','০৩ নামজারির তালিকা'],['due','০৪ বাকীর তালিকা'],['hear','০৫ শুনানির তালিকা'],['pay','০৬ আদায়ের হিসাব'],['sum','০৭ সারসংক্ষেপ']])jobs.push(['রিপোর্ট/'+n+'.pdf',()=>listReport(k,false,true)]);
-  for(const r of deeds())jobs.push(['দলিল/দলিল-'+fsafe(en(r.deedNo))+' '+fsafe(r.buyerName)+'.pdf',()=>recReport(r,true)]);
-  for(const r of muts())jobs.push(['নামজারি/নামজারি-'+fsafe(en(r.appNo||'নম্বর-নেই'))+' '+fsafe(r.custName)+'.pdf',()=>recReport(r,true)]);
-  for(const g of people())jobs.push(['ব্যক্তি/'+fsafe(g.name)+(g.mob?' '+g.mob:'')+'.pdf',()=>personReport(g,true)]);
-  const used=new Set();
-  for(let i=0;i<jobs.length;i++){let [path,mk]=jobs[i];while(used.has(path))path=path.replace(/\.pdf$/,'-২.pdf');used.add(path);S.dProg=bn(i+1)+'/'+bn(jobs.length)+' PDF তৈরি হচ্ছে…';if(prog)prog(S.dProg);
-   try{const o=await mk();box.innerHTML=o[1];const blob=await pdfBlob(box.firstElementChild,o[3]);await FSP.writeFile({path:base+'/'+path,data:await b64(blob),directory:'DOCUMENTS',recursive:true});ok++}catch(e){fail++}}
+  const {ok,fail}=await docMake((p,d)=>FSP.writeFile({path:base+'/'+p,data:d,directory:'DOCUMENTS',recursive:true}),x=>{S.dProg=x;if(prog)prog(x)});
   ls.set('jr_dAt',String(Date.now()));ls.set('jr_dLast',JSON.stringify({folder,ok,fail}));S.dErr=fail?bn(fail)+'টি PDF তৈরি হয়নি':'';
   try{const keep=Math.max(1,+DS().keep||3);const d=await FSP.readdir({path:DOCDIR,directory:'DOCUMENTS'});const old=(d.files||[]).map(f=>typeof f==='string'?f:f.name).filter(n=>/^\d{4}-\d\d-\d\d_\d{4}$/.test(n)).sort().slice(0,-keep);for(const n of old){try{await FSP.rmdir({path:DOCDIR+'/'+n,directory:'DOCUMENTS',recursive:true})}catch{}}}catch{}
   return {folder,ok,fail};
  }catch(e){S.dErr=String(e&&e.message||e);return null}
- finally{box.remove();docBusy=false;S.dProg='';resched()}
+ finally{docBusy=false;S.dProg='';resched();natSched()}
 }
+/* the phone runs this page hidden at the set time, with the app closed, and saves each PDF itself */
+async function bgRun(){const J=window.JomiBG;
+ window.requestAnimationFrame=cb=>setTimeout(()=>cb(performance.now()),16);
+ try{if(!live().length){J.done(JSON.stringify({ok:0,fail:0,total:0,empty:true}));return}
+  try{await document.fonts.load('16px SolaimanLipi')}catch{}
+  const r=await docMake((p,d)=>{if(!J.put(p,d))throw new Error('write')},x=>{try{J.progress(x)}catch{}});
+  J.done(JSON.stringify(r))}
+ catch(e){try{J.done(JSON.stringify({ok:0,fail:1,total:0,err:String(e&&e.message||e)}))}catch{}}}
+async function docRun(force){const d=DS();if(!FSP||docBusy||!live().length)return;if(!force&&!(d.on&&Date.now()>=nextDoc().getTime()))return;
+ const r=await docBackup(x=>{const e=$('#dprog');if(e)e.textContent=x});if(r&&d.notify&&LN&&NS().on){try{await LN.schedule({notifications:[{id:nid('db'+r.folder),title:'ডকুমেন্ট PDF ব্যাকআপ নেওয়া হয়েছে',body:bn(r.ok)+'টি PDF ফোনের Documents › JomiHisab › '+DOCN+' ফোল্ডারে রাখা হয়েছে। ডাউনলোড করতে চাপুন।',schedule:{at:new Date(Date.now()+1500),allowWhileIdle:true},channelId:'jomi',extra:{k:'db'}}]})}catch{}}if(S.page==='backup')render()}
 async function docFolders(){if(!FSP)return[];try{const d=await FSP.readdir({path:DOCDIR,directory:'DOCUMENTS'});return (d.files||[]).map(f=>typeof f==='string'?f:f.name).filter(n=>/^\d{4}-\d\d-\d\d_\d{4}$/.test(n)).sort().reverse()}catch{return[]}}
 const fName=n=>{const m=/^(\d{4})-(\d\d)-(\d\d)_(\d\d)(\d\d)$/.exec(n);return m?bn(m[3]+'/'+m[2]+'/'+m[1]+' '+m[4]+':'+m[5]):n};
 let atBusy=false;async function autoTick(){
- await natSync();const s=BS();if(!FSP||!s.on||atBusy||!live().length||Date.now()<nextBk().getTime())return;atBusy=true;
+ await natSync();const s=BS();if(FSP&&s.on&&!atBusy&&live().length&&Date.now()>=nextBk().getTime()){atBusy=true;
  try{const n=await mirror(true);if(n){if(s.notify&&LN&&NS().on){try{await LN.schedule({notifications:[{id:nid('bk'+n),title:'অ্যাপ ব্যাকআপ নেওয়া হয়েছে',body:'ফোনের Documents › JomiHisab › '+BKN+' ফোল্ডারে রাখা হয়েছে। ডাউনলোড করতে চাপুন।',schedule:{at:new Date(Date.now()+1500),allowWhileIdle:true},channelId:'jomi',extra:{k:'ab'}}]})}catch{}}if(S.page==='backup')render()}}
- finally{atBusy=false}
- const d=DS();if(FSP&&d.on&&!docBusy&&live().length&&Date.now()>=nextDoc().getTime()){const r=await docBackup(x=>{const e=$('#dprog');if(e)e.textContent=x});if(r&&d.notify&&LN&&NS().on){try{await LN.schedule({notifications:[{id:nid('db'+r.folder),title:'ডকুমেন্ট ব্যাকআপ হয়েছে',body:bn(r.ok)+'টি PDF ফোনের Documents › JomiHisab › '+DOCN+' ফোল্ডারে রাখা হয়েছে। ডাউনলোড করতে চাপুন।',schedule:{at:new Date(Date.now()+1500),allowWhileIdle:true},channelId:'jomi',extra:{k:'db'}}]})}catch{}}if(S.page==='backup')render()}
+ finally{atBusy=false}}
+ if(!NAT||(!natD.dbusy&&Date.now()>=nextDoc().getTime()+30*6e4))await docRun(false);
 }
 
 async function phoneBackups(){if(!FSP)return[];const out=[];const ls_=async p=>{try{const d=await FSP.readdir({path:p,directory:'DOCUMENTS'});return (d.files||[]).map(f=>typeof f==='string'?{name:f}:f)}catch{return[]}};
@@ -620,7 +637,7 @@ const GD=[
  {id:'report',ic:'report',t:'১৩. রিপোর্ট, PDF, প্রিন্ট ও Excel',s:['মেনু → <b>রিপোর্ট ও প্রিন্ট</b>।','শুরুর ও শেষ তারিখ দিয়ে দলিলের তালিকা, নামজারির তালিকা, আদায়ের হিসাব, বাকীর তালিকা, শুনানির তালিকা বা সারসংক্ষেপ বেছে নিন।','<b>PDF তৈরি ও শেয়ার</b> চাপুন। শেয়ার থেকে প্রিন্টার, WhatsApp, Drive বা PDF ভিউয়ার বেছে নিন।','Excel-এ কাজ করতে <b>Excel (CSV) ফাইল</b> থেকে দলিল বা নামজারির ফাইল নিন।','যেকোনো একটি দলিল বা নামজারির PDF রসিদ নিতে সেটি খুলে <b>PDF</b> চাপুন।'],go:'reports'},
  {id:'notif',ic:'bell',t:'১৪. নোটিফিকেশন ও রিমাইন্ডার',s:['মেনু → <b>নোটিফিকেশন</b>।','শুনানির আগের দিন, শুনানির দিন, বাকী টাকা দেওয়ার দিন, আর অনেক দিন ব্যাকআপ না নিলে রিমাইন্ডার আসে।','প্রতিটি রিমাইন্ডারের পাশের ঘড়িতে চেপে নিজের পছন্দমতো সময় দিন। শুরুতে সন্ধ্যা ৬টা, সকাল ৮টা, সকাল ৯টা ও রাত ৮টা দেওয়া থাকে।','যেটা চান না সেটা বন্ধ করুন। <b>পরীক্ষামূলক নোটিফিকেশন</b> চেপে দেখে নিন ঠিকমতো আসছে কিনা।','নোটিফিকেশনে চাপলে সেই নামজারি সরাসরি খুলে যায়।'],tip:'কিছু ফোনে (Xiaomi, Oppo, Vivo, Realme) Settings → Battery থেকে জমি হিসাবকে "No restrictions" দিলে রিমাইন্ডার সময়মতো আসে।',go:'notif'},
  {id:'lock',ic:'lock',t:'১৫. অ্যাপ লক — ফোনের লক দিয়ে',s:['শুরুতে অ্যাপ লক বন্ধ থাকে। চালু করতে মেনু → <b>অ্যাপ লক</b> → <b>ফোনের লক দিয়ে অ্যাপ লক</b> সুইচ চালু করুন।','চালু করার সময় একবার আঙুলের ছাপ, ফেস বা ফোনের PIN/প্যাটার্ন দিয়ে নিশ্চিত করতে হয়।','এরপর অ্যাপ খুললে এবং ১ মিনিটের বেশি বাইরে থেকে ফিরলে ফোনের লক চাইবে। আলাদা কোনো PIN মনে রাখতে হয় না।','বন্ধ করতে একই সুইচ বন্ধ করুন, তখনও একবার ফোনের লক দিয়ে নিশ্চিত করতে হবে।'],tip:'ফোনে স্ক্রিন লক চালু না থাকলে অ্যাপ লক চালু হবে না। আগে ফোনের Settings → Security থেকে স্ক্রিন লক চালু করুন।',go:'lockset'},
- {id:'autobk',ic:'clock',t:'১৬. দুই ধরনের ব্যাকআপ — অ্যাপ ব্যাকআপ ও ডকুমেন্ট PDF ব্যাকআপ',s:['মেনু → <b>ব্যাকআপ ও রিস্টোর</b>। ফোনের Documents › JomiHisab-এর ভেতরে দুটি ফোল্ডার থাকে: <b>অ্যাপ ব্যাকআপ</b> আর <b>ডকুমেন্ট PDF ব্যাকআপ</b>।','<b>১. অ্যাপ ব্যাকআপ:</b> অ্যাপের সব তথ্য ও ছবি একটি ফাইলে <b>অ্যাপ ব্যাকআপ › তারিখ</b> ফোল্ডারে জমা হয় (ফাইলের নাম: জমি-হিসাব-অ্যাপ-ব্যাকআপ_তারিখ)। তথ্য ফেরত আনা (রিস্টোর) যায় শুধু এটা দিয়ে। শুরুতে প্রতিদিন রাত ৯টায় সেট করা থাকে।','অ্যাপ বন্ধ থাকলেও ফোনের ঘড়ি ধরে ঠিক সময়ে অ্যাপ ব্যাকআপ নিজে থেকে হয়ে যায়, আর নোটিফিকেশন আসে।','<b>২. ডকুমেন্ট PDF ব্যাকআপ:</b> প্রতিটি দলিল, নামজারি, ব্যক্তির কাজ ও সব রিপোর্টের PDF <b>ডকুমেন্ট PDF ব্যাকআপ › তারিখ</b> ফোল্ডারে দলিল, নামজারি, ব্যক্তি ও রিপোর্ট নামের আলাদা ফোল্ডারে জমা হয়। শুধু দেখা ও প্রিন্টের জন্য, এটা দিয়ে রিস্টোর হয় না।','PDF তৈরি করতে অ্যাপ খোলা লাগে। তাই ঠিক সময়ে রিমাইন্ডার আসে, সেটায় চাপলে অ্যাপ খুলে সব PDF নিজে থেকে তৈরি হয়।','প্রতিটির জন্য <b>কত দিন পরপর</b>, <b>কখন</b> আর <b>কতগুলো রাখবে</b> বেছে নিন। সব সময় ফোনের ঘড়ির সময় ধরে চলে।','<b>এখনই অ্যাপ ব্যাকআপ</b> বা <b>এখনই ডকুমেন্ট ব্যাকআপ</b> চাপলে সঙ্গে সঙ্গে ব্যাকআপ হয়।'],tip:'এই ফোল্ডারগুলো ফোনের, অ্যাপের নয়। অ্যাপ মুছে ফেললেও ফাইলগুলো ফোনে থেকে যায়।',go:'backup'},
+ {id:'autobk',ic:'clock',t:'১৬. দুই ধরনের ব্যাকআপ — অ্যাপ ব্যাকআপ ও ডকুমেন্ট PDF ব্যাকআপ',s:['মেনু → <b>ব্যাকআপ ও রিস্টোর</b>। ফোনের Documents › JomiHisab-এর ভেতরে দুটি ফোল্ডার থাকে: <b>অ্যাপ ব্যাকআপ</b> আর <b>ডকুমেন্ট PDF ব্যাকআপ</b>।','<b>১. অ্যাপ ব্যাকআপ:</b> অ্যাপের সব তথ্য ও ছবি একটি ফাইলে <b>অ্যাপ ব্যাকআপ › তারিখ</b> ফোল্ডারে জমা হয় (ফাইলের নাম: জমি-হিসাব-অ্যাপ-ব্যাকআপ_তারিখ)। তথ্য ফেরত আনা (রিস্টোর) যায় শুধু এটা দিয়ে। শুরুতে প্রতিদিন রাত ৯টায় সেট করা থাকে।','অ্যাপ বন্ধ থাকলেও ফোনের ঘড়ি ধরে ঠিক সময়ে অ্যাপ ব্যাকআপ নিজে থেকে হয়ে যায়, আর নোটিফিকেশন আসে।','<b>২. ডকুমেন্ট PDF ব্যাকআপ:</b> প্রতিটি দলিল, নামজারি, ব্যক্তির কাজ ও সব রিপোর্টের PDF <b>ডকুমেন্ট PDF ব্যাকআপ › তারিখ</b> ফোল্ডারে দলিল, নামজারি, ব্যক্তি ও রিপোর্ট নামের আলাদা ফোল্ডারে জমা হয়। শুধু দেখা ও প্রিন্টের জন্য, এটা দিয়ে রিস্টোর হয় না।','অ্যাপ বন্ধ থাকলেও ঠিক সময়ে ফোন নিজে থেকে সব PDF তৈরি করে রাখে, <b>PDF ডিজাইন</b>-এ দেওয়া লেটারহেড, ফুটার ও স্বাক্ষর দিয়েই। কাজ চলার সময় নোটিফিকেশনে "তৈরি হচ্ছে" দেখায়, শেষ হলে "ডকুমেন্ট PDF ব্যাকআপ নেওয়া হয়েছে" নোটিফিকেশন আসে।','কোনো কারণে ফোন নিজে না পারলে একটি নোটিফিকেশন আসে, সেটায় চাপলে অ্যাপ খুলে PDF তৈরি হয়।','প্রতিটির জন্য <b>কত দিন পরপর</b>, <b>কখন</b> আর <b>কতগুলো রাখবে</b> বেছে নিন। সব সময় ফোনের ঘড়ির সময় ধরে চলে।','<b>এখনই অ্যাপ ব্যাকআপ</b> বা <b>এখনই ডকুমেন্ট ব্যাকআপ</b> চাপলে সঙ্গে সঙ্গে ব্যাকআপ হয়।'],tip:'এই ফোল্ডারগুলো ফোনের, অ্যাপের নয়। অ্যাপ মুছে ফেললেও ফাইলগুলো ফোনে থেকে যায়।',go:'backup'},
  {id:'drive',ic:'cloud',t:'১৭. ব্যাকআপ ডাউনলোড ও নতুন ফোনে ফেরত আনা',s:['<b>ব্যাকআপ ও রিস্টোর</b> পাতায় প্রতিটি ব্যাকআপের পাশে <b>ডাউনলোড</b> বাটন আছে।','অ্যাপ ব্যাকআপ ডাউনলোড করলে .json ফাইলটি ফোনের <b>Download › JomiHisab</b> ফোল্ডারে যায়। ডকুমেন্ট ব্যাকআপ ডাউনলোড করলে ওই তারিখের সব PDF একটি <b>ZIP</b> ফাইলে যায়।','ডাউনলোড হলে নোটিফিকেশন আসে, চাপলে ফাইলটি খোলে। ফাইলটি কম্পিউটার, পেনড্রাইভ বা নিজের পছন্দের জায়গায় রেখে দিন।','<b>শেয়ার</b> বাটন চাপলে ফোনের শেয়ার তালিকা খোলে। সেখান থেকে <b>Drive</b> (Save to Drive), WhatsApp বা ইমেইল বেছে নিয়ে ব্যাকআপ পাঠিয়ে রাখা যায়।','নতুন ফোনে অ্যাপ ইনস্টল করে <b>অন্য জায়গার ফাইল থেকে ফেরত আনুন</b> চাপুন, আর অ্যাপ ব্যাকআপ ফাইলটি বেছে নিন। ছবিসহ সব ফিরে আসবে।','একই ফোনে আগের অবস্থায় ফিরতে তালিকার ব্যাকআপের পাশে <b>রিস্টোর</b> চাপুন। ডকুমেন্ট PDF ব্যাকআপ দিয়ে রিস্টোর হয় না।'],tip:'সপ্তাহে অন্তত একবার অ্যাপ ব্যাকআপ ডাউনলোড করে ফোনের বাইরে রাখুন। ফোন হারালে বা নষ্ট হলে এটাই ভরসা।',go:'backup'},
  {id:'update',ic:'restore',t:'১৮. নতুন সংস্করণ ইনস্টল',s:['নতুন সংস্করণের <b>jomi-hisab.apk</b> নামিয়ে ইনস্টল করুন। পুরোনো অ্যাপ আনইনস্টল করবেন না, তাহলে সব তথ্য থেকে যাবে।','কোন সংস্করণ চলছে দেখতে মেনু → <b>অ্যাপ সম্পর্কে</b>।','"App not installed" দেখালে আগে ব্যাকআপ নিয়ে পুরোনো অ্যাপ আনইনস্টল করুন, তারপর নতুনটি ইনস্টল করে ব্যাকআপ ফেরত আনুন।'],go:'about'}
 ];
@@ -790,6 +807,7 @@ const V={
    <p>প্রতিটি দলিল, নামজারি, প্রতিটি ব্যক্তির কাজ আর সব রিপোর্টের <b>PDF</b> তারিখের ফোল্ডারে সাজিয়ে রাখা হয়। ফোনের File Manager থেকে ফোল্ডারে ঢুকে PDF দেখা ও প্রিন্ট করা যায়।</p>
    <p class="gtip" style="margin-top:0">${I('info')}<span>এটা <b>রিস্টোরের জন্য নয়</b>। এই PDF দিয়ে অ্যাপে তথ্য ফেরত আনা যায় না। রিস্টোরের জন্য উপরের অ্যাপ ব্যাকআপ রাখুন।</span></p>
    ${sched(dc,'dset',[1,2,3,5,10],dl,dn)}
+   ${NAT?`<p class="gtip" style="margin-top:8px">${I('clock')}<span>অ্যাপ বন্ধ থাকলেও ঠিক সময়ে ফোন নিজে থেকে সব PDF তৈরি করে রাখবে, <b>PDF ডিজাইন</b>-এর লেটারহেড, ফুটার ও স্বাক্ষর দিয়েই। শেষ হলে শুধু "ডকুমেন্ট PDF ব্যাকআপ নেওয়া হয়েছে" নোটিফিকেশন আসবে।</span></p>`:''}
    <div class="folder">${I('stack')}<span>ফোল্ডার: <b>ফোনের Documents › JomiHisab › ডকুমেন্ট PDF ব্যাকআপ › তারিখ</b><br><small class="note">ভেতরে আলাদা ফোল্ডার: দলিল, নামজারি, ব্যক্তি, রিপোর্ট</small></span></div>
    ${S.dErr?`<p class="red">${esc(S.dErr)}</p>`:''}${dinfo?`<p class="note" style="margin-top:8px">শেষবার ${bn(dinfo.ok)}টি PDF তৈরি হয়েছে।</p>`:''}
    <p class="note" id="dprog" style="margin-top:8px;font-weight:700;color:var(--navy)">${esc(S.dProg||'')}</p>
@@ -1056,7 +1074,7 @@ const A={
  bdel:async e=>{if(!await ask({title:'এই অ্যাপ ব্যাকআপ মুছবেন?',html:'<p>ফোনের ফোল্ডার থেকে মুছে যাবে। আগে ডাউনলোড করা কপি থাকবে।</p>',ok:'মুছুন',danger:true}))return;try{if(e.dataset.d)await FSP.rmdir({path:BKDIR+'/'+e.dataset.d,directory:'DOCUMENTS',recursive:true});else await FSP.deleteFile({path:e.dataset.p,directory:'DOCUMENTS'});toast('মুছে ফেলা হয়েছে')}catch{toast('মোছা যায়নি')}render()},
  ddel:async e=>{if(!await ask({title:'এই ডকুমেন্ট ব্যাকআপ মুছবেন?',html:'<p>ওই তারিখের সব PDF ফোনের ফোল্ডার থেকে মুছে যাবে।</p>',ok:'মুছুন',danger:true}))return;try{await FSP.rmdir({path:DOCDIR+'/'+e.dataset.f,directory:'DOCUMENTS',recursive:true});toast('মুছে ফেলা হয়েছে')}catch{toast('মোছা যায়নি')}render()},
  gall:e=>document.querySelectorAll('.gdp').forEach(d=>d.open=e.dataset.o==='1'),
- dset:e=>{const b=DS(),k=e.dataset.k;b[k]=e.type==='checkbox'?e.checked:+e.value;ls.set('jr_dset',JSON.stringify(b));resched();toast('ডকুমেন্ট ব্যাকআপের সময়সূচি সংরক্ষিত হয়েছে');render()},
+ dset:e=>{const b=DS(),k=e.dataset.k;b[k]=e.type==='checkbox'?e.checked:+e.value;ls.set('jr_dset',JSON.stringify(b));resched();natSched();toast('ডকুমেন্ট ব্যাকআপের সময়সূচি সংরক্ষিত হয়েছে');render()},
  docnow:async e=>{if(!live().length){toast('ব্যাকআপ নেওয়ার মতো কোনো তথ্য নেই');return}e.disabled=true;const r=await docBackup(x=>{const p=$('#dprog');if(p)p.textContent=x;e.textContent=x});toast(r?bn(r.ok)+'টি PDF তৈরি হয়েছে। নিচের তালিকা থেকে ডাউনলোড করুন।':'ডকুমেন্ট ব্যাকআপ হয়নি');render()},
  bset:e=>{const b=BS(),k=e.dataset.k;b[k]=e.type==='checkbox'?e.checked:+e.value;ls.set('jr_bset',JSON.stringify(b));resched();natSched();if(k==='keep'||k==='every'||k==='hour'||k==='on')toast('অটো ব্যাকআপের সময়সূচি সংরক্ষিত হয়েছে');render()},
  demodel:async()=>{const D=S.recs.filter(r=>r.demo);if(!D.length)return;if(await ask({title:'সব ডেমো তথ্য মুছবেন?',html:`<p>${bn(D.length)}টি ডেমো দলিল ও নামজারি চিরতরে মুছে যাবে। আপনার নিজের যোগ করা তথ্য থাকবে।</p>`,ok:'হ্যাঁ, ডেমো মুছুন',danger:true})){for(const r of D)for(const p of fids(r))await delPhoto(p);S.recs=S.recs.filter(r=>!r.demo);ls.set('jr_demo','gone');changed();toast('সব ডেমো তথ্য মুছে ফেলা হয়েছে')}},
@@ -1092,6 +1110,7 @@ $('.bar .mb').innerHTML=I('menu');$('#bSearch').innerHTML=I('search');$('.shh .x
 
 /* ---------- start ---------- */
 (async()=>{
+ if(BGM){bgRun();return}
  {let mg=0;for(const r of S.recs)if(!Array.isArray(r.files)){r.files=fl(r);delete r.photos;mg++}if(mg)saveCache()}
  if(!ls.get('jr_orginfo')&&!ls.get('jr_org')){ls.set('jr_orginfo',JSON.stringify({name:'কামারুল ইসলাম',owner:'দলিল লেখক',license:'১০৪',addr:'ঝিকরগাছা সাব-রেজিস্ট্রি অফিস, ঝিকরগাছা, যশোর',phone:'01722944174, 01911651719',sigL:'কাস্টমারের স্বাক্ষর',sigR:'প্রতিষ্ঠানের স্বাক্ষর ও সিল'}));ls.set('jr_org','কামারুল ইসলাম')}
  if(S.recs.some(r=>r.demo)){for(const r of S.recs.filter(r=>r.demo))for(const p of fids(r))await delPhoto(p);S.recs=S.recs.filter(r=>!r.demo);saveCache();}ls.set('jr_demo','gone');

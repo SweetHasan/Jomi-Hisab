@@ -44,6 +44,8 @@ public class JomiNativePlugin extends Plugin {
     static final String ROOT = "JomiHisab";
     static final String APP_DIR = "অ্যাপ ব্যাকআপ";
     static final String SNAP = "jomi-snap.json";
+    static final String DOC_DIR = "ডকুমেন্ট PDF ব্যাকআপ";
+    static final String CH_DOC_RUN = "jomi_doc_run";
     static String pendingOpen = null;
 
     // ------------------------------------------------------------------ download
@@ -185,7 +187,125 @@ public class JomiNativePlugin extends Plugin {
         r.put("file", p.getString("file", ""));
         r.put("next", p.getLong("next", 0));
         r.put("exact", canExact(getContext()));
+        r.put("dlast", p.getLong("d_last", 0));
+        r.put("dfolder", p.getString("d_folder", ""));
+        r.put("dok", p.getInt("d_ok", 0));
+        r.put("dfail", p.getInt("d_fail", 0));
+        r.put("dnext", p.getLong("d_next", 0));
+        r.put("dbusy", DocBackupService.running);
         call.resolve(r);
+    }
+
+    // ------------------------------------------------------------------ scheduled document PDF backup
+    /** {on, every, hour, keep, notify, last} for the document PDF backup; the phone makes the PDFs at that time, even with the app closed. */
+    @PluginMethod
+    public void docSchedule(PluginCall call) {
+        SharedPreferences p = prefs(getContext());
+        SharedPreferences.Editor e = p.edit();
+        e.putBoolean("d_on", call.getBoolean("on", true));
+        e.putInt("d_every", Math.max(1, call.getInt("every", 7)));
+        e.putInt("d_hour", call.getInt("hour", 22));
+        e.putInt("d_keep", Math.max(1, call.getInt("keep", 3)));
+        e.putBoolean("d_notify", call.getBoolean("notify", true));
+        e.putBoolean("d_set", true);
+        Double last = call.getDouble("last");
+        if (last != null && last.longValue() > p.getLong("d_last", 0)) e.putLong("d_last", last.longValue()).remove("d_retry");
+        e.apply();
+        long at = armDoc(getContext());
+        JSObject r = new JSObject();
+        r.put("next", at);
+        call.resolve(r);
+    }
+
+    static long nextDocTime(Context c) {
+        SharedPreferences p = prefs(c);
+        long last = p.getLong("d_last", 0), now = System.currentTimeMillis();
+        Calendar k = Calendar.getInstance();
+        if (last > 0) {
+            k.setTimeInMillis(last);
+            k.add(Calendar.DAY_OF_MONTH, p.getInt("d_every", 7));
+        }
+        k.set(Calendar.HOUR_OF_DAY, p.getInt("d_hour", 22));
+        k.set(Calendar.MINUTE, 0);
+        k.set(Calendar.SECOND, 0);
+        k.set(Calendar.MILLISECOND, 0);
+        long t = Math.max(k.getTimeInMillis(), p.getLong("d_retry", 0));
+        return t <= now ? now + 60_000L : t;
+    }
+
+    static PendingIntent docAlarmIntent(Context c) {
+        Intent i = new Intent(c, BackupReceiver.class).setAction("com.jomihisab.app.DOCBACKUP");
+        return PendingIntent.getBroadcast(c, 7011, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    static long armDoc(Context c) {
+        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        PendingIntent pi = docAlarmIntent(c);
+        if (am == null) return 0;
+        am.cancel(pi);
+        SharedPreferences p = prefs(c);
+        if (!p.getBoolean("d_set", false) || !p.getBoolean("d_on", true)) { p.edit().putLong("d_next", 0).apply(); return 0; }
+        long at = nextDocTime(c);
+        try {
+            if (canExact(c)) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+            else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+        } catch (SecurityException se) {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+        }
+        p.edit().putLong("d_next", at).apply();
+        return at;
+    }
+
+    static String bnNum(int n) {
+        String d = "০১২৩৪৫৬৭৮৯", s = String.valueOf(n);
+        StringBuilder b = new StringBuilder();
+        for (char ch : s.toCharArray()) b.append(ch >= '0' && ch <= '9' ? d.charAt(ch - '0') : ch);
+        return b.toString();
+    }
+
+    static PendingIntent openApp(Context c, String page, int code) {
+        Intent i = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
+        if (i == null) return null;
+        i.putExtra("jomi_open", page);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        return PendingIntent.getActivity(c, code, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    /** The only message after a scheduled document backup: it is done. */
+    static void notifyDoc(Context c, int ok, int fail) {
+        try {
+            channels(c);
+            String body = bnNum(ok) + "টি PDF ফোনের Documents › " + ROOT + " › " + DOC_DIR + " ফোল্ডারে রাখা হয়েছে।"
+                + (fail > 0 ? " " + bnNum(fail) + "টি PDF তৈরি হয়নি।" : "");
+            NotificationCompat.Builder b = new NotificationCompat.Builder(c, CH_BK)
+                .setSmallIcon(c.getResources().getIdentifier("ic_stat_jomi", "drawable", c.getPackageName()))
+                .setContentTitle("ডকুমেন্ট PDF ব্যাকআপ নেওয়া হয়েছে")
+                .setContentText(body)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
+                .setColor(0xFFC5A880)
+                .setAutoCancel(true);
+            PendingIntent pi = openApp(c, "backup", 7012);
+            if (pi != null) b.setContentIntent(pi);
+            ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(7013, b.build());
+        } catch (Exception ignored) { }
+    }
+
+    /** If the phone could not make the PDFs by itself, a tap opens the app and makes them there. */
+    static void notifyDocFail(Context c) {
+        try {
+            channels(c);
+            String body = "ফোন নিজে থেকে PDF তৈরি করতে পারেনি। এখানে চাপুন, অ্যাপ খুলে সব PDF তৈরি হবে।";
+            NotificationCompat.Builder b = new NotificationCompat.Builder(c, CH_BK)
+                .setSmallIcon(c.getResources().getIdentifier("ic_stat_jomi", "drawable", c.getPackageName()))
+                .setContentTitle("ডকুমেন্ট PDF ব্যাকআপ হয়নি")
+                .setContentText(body)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
+                .setColor(0xFFC5A880)
+                .setAutoCancel(true);
+            PendingIntent pi = openApp(c, "docbackup", 7014);
+            if (pi != null) b.setContentIntent(pi);
+            ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(7013, b.build());
+        } catch (Exception ignored) { }
     }
 
     @PluginMethod
@@ -305,6 +425,9 @@ public class JomiNativePlugin extends Plugin {
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         nm.createNotificationChannel(new NotificationChannel(CH_BK, "অটো ব্যাকআপ", NotificationManager.IMPORTANCE_DEFAULT));
         nm.createNotificationChannel(new NotificationChannel(CH_DL, "ডাউনলোড", NotificationManager.IMPORTANCE_DEFAULT));
+        NotificationChannel run = new NotificationChannel(CH_DOC_RUN, "PDF ব্যাকআপ চলছে", NotificationManager.IMPORTANCE_LOW);
+        run.setShowBadge(false);
+        nm.createNotificationChannel(run);
     }
 
     static byte[] readAll(File f) throws Exception {
