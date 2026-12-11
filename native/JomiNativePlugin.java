@@ -82,6 +82,35 @@ public class JomiNativePlugin extends Plugin {
         }
     }
 
+    /** Opens an attached file (a PDF) in the phone's own viewer app. */
+    @PluginMethod
+    public void openData(PluginCall call) {
+        String data = call.getString("data");
+        String name = safe(call.getString("name", "file.pdf"));
+        String mime = call.getString("mime", "application/pdf");
+        if (data == null) { call.reject("no data"); return; }
+        getBridge().execute(() -> {
+            try {
+                File dir = new File(getContext().getCacheDir(), "open");
+                //noinspection ResultOfMethodCallIgnored
+                dir.mkdirs();
+                File[] old = dir.listFiles();
+                if (old != null) for (File x : old) if (System.currentTimeMillis() - x.lastModified() > 600_000L) //noinspection ResultOfMethodCallIgnored
+                    x.delete();
+                File f = new File(dir, name);
+                try (FileOutputStream os = new FileOutputStream(f)) { os.write(Base64.decode(data, Base64.DEFAULT)); }
+                Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", f);
+                Intent i = new Intent(Intent.ACTION_VIEW);
+                i.setDataAndType(uri, mime);
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(i);
+                call.resolve();
+            } catch (Exception e) {
+                call.reject(String.valueOf(e.getMessage()));
+            }
+        });
+    }
+
     static Uri saveToDownloads(Context c, byte[] bytes, String name, String mime) throws Exception {
         if (Build.VERSION.SDK_INT >= 29) {
             ContentResolver cr = c.getContentResolver();

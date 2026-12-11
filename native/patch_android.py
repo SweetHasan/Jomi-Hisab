@@ -24,3 +24,12 @@ if 'BackupReceiver' not in m:
     m = m.replace('</application>', rcv + '    </application>', 1)
 open(mf, 'w', encoding='utf-8').write(m)
 print(m)
+
+# attached PDFs are opened from the app's cache folder, so the file provider must cover it
+fp = os.path.join(src, 'res', 'xml', 'file_paths.xml')
+if os.path.exists(fp):
+    x = open(fp, encoding='utf-8').read()
+    if 'cache-path' not in x:
+        x = x.replace('</paths>', '    <cache-path name="jomi_cache" path="." />\n</paths>', 1)
+        open(fp, 'w', encoding='utf-8').write(x)
+    print(x)

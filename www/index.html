@@ -148,6 +148,12 @@ legend{font-weight:700;font-size:15px;color:var(--gtx);padding:0 6px}
 .th{width:84px;height:84px;border-radius:12px;overflow:hidden;position:relative;background:#f1f5f9;border:1px solid var(--line)}
 .th img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
 .th button{position:absolute;top:3px;right:3px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:16px;line-height:1}
+.fgp{border:1px solid var(--line2);border-radius:12px;padding:8px 10px 10px;margin:0 0 10px;background:#fdfbf7}.fgh{display:flex;align-items:center;gap:6px;margin:0 0 8px;color:var(--navy);font-size:15px}.fgh b{font-weight:700}.fgh span{color:var(--mu);font-size:13px}
+.th.pdf{background:#fff7ed;border-color:#f3d9b5}.th .pdfb{position:static;border-radius:0;width:100%;height:100%;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px;color:#b45309;cursor:pointer}.th .pdfb .ic{width:28px;height:28px}.th .pdfb small{font-size:10.5px;line-height:1.15;color:#7c2d12;max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.th .pdfb em{font-style:normal;font-weight:700;font-size:12px}
+.addp.sm{font-size:12px}.addp.sm .ap{font-size:22px}
+.addf{width:100%;min-height:50px;border-radius:12px;border:1.5px dashed var(--goldd);background:#fff;color:var(--gtx);font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px}.addf .ic{width:22px;height:22px}
+.flist{font-size:13px;color:#333;margin:10px 0 0}.flist b{color:#0B132B}
+.plist.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .addp{width:84px;height:84px;border-radius:12px;border:1.5px dashed var(--goldd);color:var(--gtx);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;font-size:13px;white-space:nowrap;background:#fff}.addp .ap{font-size:28px;line-height:1;font-weight:300}
 .dv{width:100%;border-collapse:collapse;font-size:15px;background:#fff;border-radius:12px;overflow:hidden}
 .dv th{text-align:left;font-weight:400;color:var(--mu);width:42%;padding:8px 10px;vertical-align:top;border-bottom:1px solid var(--line2)}
@@ -260,7 +266,7 @@ legend{font-weight:700;font-size:15px;color:var(--gtx);padding:0 6px}
 .plist.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.plist.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .plist label{display:block;cursor:pointer}.plist input{position:absolute;opacity:0;pointer-events:none}
 .plist span{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:6px 10px;border:1.5px solid #e2dccf;border-radius:14px;background:#fff;color:var(--navy);font-weight:600;font-size:15px;text-align:center}
-.plist:not(.g4):not(.g3) span{justify-content:flex-start}
+.plist:not(.g4):not(.g3):not(.g2) span{justify-content:flex-start}
 .plist input:checked+span{background:var(--navy);border-color:var(--navy);color:var(--goldl)}
 .plist input:focus-visible+span{box-shadow:0 0 0 3px rgba(197,168,128,.35)}
 .plh{font-size:13px;color:#64748b;margin:12px 0 6px;font-weight:700}
@@ -321,6 +327,7 @@ legend{font-weight:700;font-size:15px;color:var(--gtx);padding:0 6px}
 <div class="toast" id="toast" hidden role="status"></div>
 <input type="file" id="imp" accept=".json,application/json" hidden>
 <input type="file" id="pin" accept="image/*" multiple hidden>
+<input type="file" id="pinp" accept="application/pdf,.pdf" multiple hidden>
 <input type="file" id="sigf" accept="image/*" hidden>
 <div id="printArea"></div>
 <script>
@@ -363,6 +370,14 @@ const DT=['সাফ কবলা','হেবা','হেবার ঘোষণ�
 const LC=['নাল','ভিটি','বাড়ি','ডোবা','পুকুর','বাগান','চালা','কৃষি','আবাসিক','বাণিজ্যিক','অন্যান্য'];
 const UN=['শতাংশ','অযুতাংশ','একর','কাঠা','বিঘা','বর্গফুট'];
 const ST=['চলমান','শুনানি','সম্পন্ন','বাতিল'];
+// file types: what kind of paper each attached file is
+const FT={deed:['টিকিট','পর্চা','খাজনা','অন্যান্য'],mut:['দলিল','খতিয়ান','খাজনা','ওয়ারেশ সনদ','অন্যান্য']};
+const PDFMAX=8*1024*1024;
+const fl=r=>Array.isArray(r.files)?r.files:(r.photos||[]).map(id=>({id,t:'অন্যান্য',m:'image/jpeg'}));
+const fids=r=>fl(r).map(f=>f.id);
+const isPdf=f=>/pdf/i.test(f&&f.m||'');
+const ftOf=(kind,f)=>(FT[kind]||FT.mut).includes(f.t)?f.t:'অন্যান্য';
+const okData=d=>typeof d==='string'&&(d.startsWith('data:image/')||d.startsWith('data:application/pdf'));
 const DIST='ঢাকা ফরিদপুর গাজীপুর গোপালগঞ্জ কিশোরগঞ্জ মাদারীপুর মানিকগঞ্জ মুন্সিগঞ্জ নারায়ণগঞ্জ নরসিংদী রাজবাড়ী শরীয়তপুর টাঙ্গাইল চট্টগ্রাম কক্সবাজার বান্দরবান রাঙ্গামাটি খাগড়াছড়ি কুমিল্লা চাঁদপুর ব্রাহ্মণবাড়িয়া ফেনী লক্ষ্মীপুর নোয়াখালী রাজশাহী বগুড়া জয়পুরহাট নওগাঁ নাটোর চাঁপাইনবাবগঞ্জ পাবনা সিরাজগঞ্জ খুলনা বাগেরহাট চুয়াডাঙ্গা যশোর ঝিনাইদহ কুষ্টিয়া মাগুরা মেহেরপুর নড়াইল সাতক্ষীরা বরিশাল বরগুনা ভোলা ঝালকাঠি পটুয়াখালী পিরোজপুর সিলেট হবিগঞ্জ মৌলভীবাজার সুনামগঞ্জ রংপুর দিনাজপুর গাইবান্ধা কুড়িগ্রাম লালমনিরহাট নীলফামারী পঞ্চগড় ঠাকুরগাঁও ময়মনসিংহ জামালপুর নেত্রকোণা শেরপুর'.split(' ');
 // [key,label,type,required,options]
 const DF=[
@@ -413,12 +428,12 @@ function ask({title,html='',ok='ঠিক আছে',danger=false,cancel='বা
 /* ---------- storage ---------- */
 let chT;function changed(){saveCache();render();clearTimeout(chT);chT=setTimeout(()=>{resched();mirror(false)},1500)}
 async function putRec(r){const i=S.recs.findIndex(x=>x.id===r.id);if(i>=0)S.recs[i]=r;else S.recs.push(r);changed()}
-async function purge(r){S.recs=S.recs.filter(x=>x.id!==r.id);for(const p of r.photos||[])await delPhoto(p);changed()}
-async function putPhoto(id,data){PC[id]=data;try{await idb.set(id,data)}catch{if(!ls.set('jr_p_'+id,data))toast('ছবি রাখার জায়গা নেই')}}
+async function purge(r){S.recs=S.recs.filter(x=>x.id!==r.id);for(const p of fids(r))await delPhoto(p);changed()}
+async function putPhoto(id,data){PC[id]=data;try{await idb.set(id,data)}catch{if(!ls.set('jr_p_'+id,data))toast('ফাইল রাখার জায়গা নেই')}}
 async function delPhoto(id){delete PC[id];ls.del('jr_p_'+id);try{await idb.del(id)}catch{}}
 async function getPhoto(id){
  if(PC[id])return PC[id];const l=ls.get('jr_p_'+id);if(l)return PC[id]=l;
- try{const d=await idb.get(id);if(typeof d==='string'&&d.startsWith('data:image/'))return PC[id]=d}catch{}
+ try{const d=await idb.get(id);if(okData(d))return PC[id]=d}catch{}
  return null;
 }
 async function fillPhotos(root){for(const im of root.querySelectorAll('img[data-pid]')){if(im.src)continue;const d=await getPhoto(im.dataset.pid);if(d)im.src=d;else im.alt='ছবি পাওয়া যায়নি'}}
@@ -534,7 +549,7 @@ async function fsMigrate(){if(!FSP||ls.get('jr_fmig')==='2')return;try{
  ls.set('jr_fmig','2')}catch{}}
 const BS=()=>({on:true,every:1,hour:21,keep:7,notify:true,...lj('jr_bset',{})});
 const stamp=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())+'_'+pad2(d.getHours())+pad2(d.getMinutes());
-async function fullData(){const photos={};for(const r of S.recs)for(const p of r.photos||[]){const d=await getPhoto(p);if(d)photos[p]=d}return JSON.stringify({app:'jomi-hisab',v:2,at:new Date().toISOString(),org:org(),recs:S.recs.map(strip),photos})}
+async function fullData(){const photos={};for(const r of S.recs)for(const p of fids(r)){const d=await getPhoto(p);if(d)photos[p]=d}return JSON.stringify({app:'jomi-hisab',v:2,at:new Date().toISOString(),org:org(),recs:S.recs.map(strip),photos})}
 let mrT;async function mirror(full){
  if(!FSP||!S.recs.length)return null;
  try{if(!S.fsPerm){try{await FSP.requestPermissions()}catch{}S.fsPerm=1}
@@ -600,7 +615,7 @@ const GD=[
  {id:'glance',ic:'stack',t:'৮. একনজরে দলিল ও নামজারির তালিকা',s:['মেনু → <b>একনজরে তালিকা</b>। সব দলিল আর নামজারি তারিখ অনুযায়ী একটা টেবিলে থাকে।','উপরের বোতাম দিয়ে শুধু দলিল, শুধু নামজারি, এ মাসের, বাকী আছে বা চলমান নামজারি বেছে নিন।','যেকোনো সারিতে চাপলে পুরো বিবরণ খোলে।','<b>তালিকা PDF</b> চাপলে যেটুকু দেখছেন সেটাই PDF হয়।'],tip:'ড্যাশবোর্ডেও একনজরে তালিকার শেষ ৮টি এন্ট্রি দেখা যায়।',go:'glance'},
  {id:'people',ic:'user',t:'৯. ব্যক্তির তালিকা ও প্রতিটি ব্যক্তির কাজের PDF',s:['মেনু → <b>ব্যক্তির তালিকা</b>। ক্রেতা, বিক্রেতা ও কাস্টমারদের নাম আর মোবাইল মিলিয়ে একজন ব্যক্তি ধরা হয়।','যেকোনো ব্যক্তিতে চাপলে তার সব দলিল, নামজারি, জমা ও বাকী একসাথে দেখা যায়।','<b>এই ব্যক্তির সব কাজ PDF</b> চাপলে PDF তৈরি হয়ে ফোনের <b>Documents › JomiHisab › PDF</b> ফোল্ডারে সেভ হয়, আর শেয়ারও করা যায়।','<b>সবার PDF ফোনে সেভ</b> চাপলে প্রত্যেক ব্যক্তির আলাদা PDF একসাথে সেভ হয়।','দলিল বা নামজারি খুলে <b>ক্রেতার/কাস্টমারের সব কাজ</b> চাপলেও সেই ব্যক্তির পাতা খোলে।'],tip:'একই ব্যক্তির সব এন্ট্রিতে একই মোবাইল নম্বর দিলে তালিকা সবচেয়ে ঠিকঠাক মেলে।',go:'people'},
  {id:'search',ic:'search',t:'১০. সার্চ — নাম, দলিল নম্বর, আবেদন নম্বর',s:['উপরের 🔍 চাপুন।','নাম, দলিল নম্বর, আবেদন নম্বর, মোবাইল, দাগ বা খতিয়ান লিখুন। বাংলা বা ইংরেজি সংখ্যা, দুটোতেই খোঁজা যায়।','প্রতিটি তালিকার উপরেও আলাদা সার্চ ঘর আছে।'],go:'search'},
- {id:'photo',ic:'photo',t:'১১. কাগজপত্রের ছবি রাখা',s:['দলিল বা নামজারির ফর্মের নিচে <b>+ ছবি যোগ</b> চাপুন।','ক্যামেরা দিয়ে ছবি তুলুন বা গ্যালারি থেকে বেছে নিন। একসাথে কয়েকটি ছবি দেওয়া যায়।','ছবি ছোট করে রাখা হয় যাতে ফোনে জায়গা কম লাগে। বিবরণে ছবিতে চাপলে বড় করে দেখা যায়।','দলিলের PDF-এ ছবিগুলোও ছাপা হয়।']},
+ {id:'photo',ic:'photo',t:'১১. কাগজপত্র ও ফাইল (ছবি বা PDF) রাখা',s:['দলিল বা নামজারির ফর্মের নিচে <b>ফাইল যুক্ত করুন</b> চাপুন।','কোন কাগজ বেছে নিন। দলিলে: টিকিট, পর্চা, খাজনা, অন্যান্য। নামজারিতে: দলিল, খতিয়ান, খাজনা, ওয়ারেশ সনদ, অন্যান্য।','তারপর ফরম্যাট বেছে নিন: <b>ছবি (JPEG)</b> বা <b>PDF</b>। একসাথে কয়েকটি ফাইল বেছে নেওয়া যায়।','প্রতিটি ধরনের পাশে <b>+ ছবি</b> বা <b>+ PDF</b> চেপে একটার পর একটা যত খুশি ফাইল যুক্ত করা যায়।','ছবি ছোট করে রাখা হয় যাতে ফোনে জায়গা কম লাগে। ছবিতে চাপলে বড় করে দেখা যায়, PDF-এ চাপলে ফোনের PDF অ্যাপে খোলে। একটি PDF সর্বোচ্চ ৮ MB।','ব্যাকআপে সব ছবি ও PDF থাকে। দলিল বা নামজারির PDF-এ ছবিগুলো ছাপা হয়, আর সংযুক্ত কাগজের তালিকা থাকে।']},
  {id:'trash',ic:'trash',t:'১২. সম্পাদনা, মুছা ও ট্র্যাশ',s:['যেকোনো এন্ট্রি খুলে <b>সম্পাদনা</b> চেপে তথ্য বদলান।','<b>মুছুন</b> চাপলে এন্ট্রি ট্র্যাশে যায়, সঙ্গে সঙ্গে মুছে যায় না।','মেনু → <b>ট্র্যাশ</b> থেকে <b>ফেরত আনুন</b> বা <b>স্থায়ীভাবে মুছুন</b>।'],go:'trash'},
  {id:'report',ic:'report',t:'১৩. রিপোর্ট, PDF, প্রিন্ট ও Excel',s:['মেনু → <b>রিপোর্ট ও প্রিন্ট</b>।','শুরুর ও শেষ তারিখ দিয়ে দলিলের তালিকা, নামজারির তালিকা, আদায়ের হিসাব, বাকীর তালিকা, শুনানির তালিকা বা সারসংক্ষেপ বেছে নিন।','<b>PDF তৈরি ও শেয়ার</b> চাপুন। শেয়ার থেকে প্রিন্টার, WhatsApp, Drive বা PDF ভিউয়ার বেছে নিন।','Excel-এ কাজ করতে <b>Excel (CSV) ফাইল</b> থেকে দলিল বা নামজারির ফাইল নিন।','যেকোনো একটি দলিল বা নামজারির PDF রসিদ নিতে সেটি খুলে <b>PDF</b> চাপুন।'],go:'reports'},
  {id:'notif',ic:'bell',t:'১৪. নোটিফিকেশন ও রিমাইন্ডার',s:['মেনু → <b>নোটিফিকেশন</b>।','শুনানির আগের দিন, শুনানির দিন, বাকী টাকা দেওয়ার দিন, আর অনেক দিন ব্যাকআপ না নিলে রিমাইন্ডার আসে।','প্রতিটি রিমাইন্ডারের পাশের ঘড়িতে চেপে নিজের পছন্দমতো সময় দিন। শুরুতে সন্ধ্যা ৬টা, সকাল ৮টা, সকাল ৯টা ও রাত ৮টা দেওয়া থাকে।','যেটা চান না সেটা বন্ধ করুন। <b>পরীক্ষামূলক নোটিফিকেশন</b> চেপে দেখে নিন ঠিকমতো আসছে কিনা।','নোটিফিকেশনে চাপলে সেই নামজারি সরাসরি খুলে যায়।'],tip:'কিছু ফোনে (Xiaomi, Oppo, Vivo, Realme) Settings → Battery থেকে জমি হিসাবকে "No restrictions" দিলে রিমাইন্ডার সময়মতো আসে।',go:'notif'},
@@ -837,7 +852,7 @@ const fdt=ms=>ms?esc(bn(new Date(ms).toLocaleString('en-GB',{dateStyle:'short',t
 function detail(r,keep){
  S.cur=r.id;S.curView='detail';const dd=r.kind==='deed';
  const pays=(r.pays||[]).length?`<h3 style="margin:16px 0 0;font-size:16px;color:var(--navy)">জমার ইতিহাস</h3><ul class="paylog">${r.pays.map(p=>`<li>${fdate(p.d)}: ${tk(+p.a||0)}</li>`).join('')}</ul>`:'';
- const ph=(r.photos||[]).length?`<h3 style="margin:16px 0 8px;font-size:16px;color:var(--navy)">কাগজপত্রের ছবি (${bn(r.photos.length)})</h3><div class="phs">${r.photos.map(p=>`<div class="th"><img data-pid="${esc(p)}" data-act="view" alt="কাগজের ছবি"></div>`).join('')}</div>`:'';
+ const ph=fl(r).length?`<h3 style="margin:16px 0 8px;font-size:16px;color:var(--navy)">কাগজপত্র ও ফাইল (${bn(fl(r).length)})</h3>${fileGroups(r.kind,fl(r),false)}`:'';
  const body=(r.trash?`<div class="strip">${I('trash')}<p>এটি ট্র্যাশে আছে।</p></div>`:'')+rows(r)+pays+ph+`<p class="note" style="margin-top:14px">যোগ: ${fdt(r.created)} · সর্বশেষ পরিবর্তন: ${fdt(r.updated)}</p>`;
  const ft=r.trash?`<button class="btn g" data-act="restore">${I('restore')}ফেরত আনুন</button><button class="btn d" data-act="purge">${I('trash')}স্থায়ীভাবে মুছুন</button>`:(dd?`<button class="btn" data-act="tomut">নামজারি শুরু</button>`:(due(r)>0?`<button class="btn g" data-act="pay">জমা যোগ</button>`:''))+`<button class="btn" data-act="edit">${I('edit')}সম্পাদনা</button><button class="btn" data-act="rpdf">${I('pdf')}PDF</button><button class="btn" data-act="rperson">${I('user')}${dd?'ক্রেতার':'কাস্টমারের'} সব কাজ</button><button class="btn d" data-act="del">${I('trash')}মুছুন</button>`;
  if(keep){$('#shB').innerHTML=body;$('#shF').innerHTML=ft}else openSheet(dd?'দলিল নং '+bn(r.deedNo):'নামজারি: '+r.custName,body,ft);
@@ -857,16 +872,35 @@ function fieldHTML([k,l,t='text',req,o],v){
 }
 function form(kind,rec,pre){
  const v=rec||{...(kind==='deed'?lj('jr_last',{}):{}),...(kind==='mut'?{appDate:today(),status:'চলমান'}:{deedDate:today()}),...(pre||{})};
- FS={kind,rec,photos:(rec?.photos||[]).map(id=>({id})),removed:[]};S.curView='form';
+ FS={kind,rec,files:fl(rec||{}).map(f=>({...f})),removed:[]};S.curView='form';
  let h='';for(const [sec,fs] of fieldsOf(kind))h+=`<fieldset><legend>${sec}</legend><div class="fg">${fs.map(f=>fieldHTML(f,v)).join('')}</div>${sec==='টাকার হিসাব'?'<div class="live" id="live"></div>':''}</fieldset>`;
- h+=`<fieldset><legend>কাগজপত্রের ছবি</legend><div class="phs" id="phs"></div><p class="note">দলিল, খতিয়ান, রসিদ ইত্যাদির ছবি তুলুন বা গ্যালারি থেকে দিন।</p></fieldset>`;
+ h+=`<fieldset><legend>কাগজপত্র ও ফাইল</legend><div id="phs"></div><p class="note">${FS.kind==='deed'?'টিকিট, পর্চা, খাজনা':'দলিল, খতিয়ান, খাজনা, ওয়ারেশ সনদ'} বা অন্যান্য কাগজের ছবি (JPEG) বা PDF যুক্ত করুন। একই ধরনে যত খুশি ফাইল দেওয়া যায়।</p></fieldset>`;
  openSheet(rec?'সম্পাদনা':kind==='deed'?'নতুন দলিল':'নতুন নামজারি',`<form id="frm" novalidate>${h}</form>`,`<button class="btn" data-act="close">বাতিল</button><button class="btn g" data-act="save">সংরক্ষণ করুন</button>`);
  drawPhs();liveDue();$('#frm').addEventListener('input',e=>{if(/f_(total|paid)/.test(e.target.id))liveDue()});$('#frm').addEventListener('submit',e=>{e.preventDefault();save()});
 }
 function liveDue(){const l=$('#live');if(!l)return;const d=num($('#f_total').value)-num($('#f_paid').value);l.className='live'+(d<=0?' ok':'');l.innerHTML=`<span>${d>=0?'বাকী থাকলো':'অতিরিক্ত জমা'}</span><span>${tk(Math.abs(d))}</span>`}
-function drawPhs(){const w=$('#phs');if(!w)return;w.innerHTML=FS.photos.map((p,i)=>`<div class="th"><img ${p.data?`src="${p.data}"`:`data-pid="${esc(p.id)}"`} data-act="view" alt="কাগজের ছবি"><button type="button" data-act="rmph" data-i="${i}" aria-label="ছবি সরান">×</button></div>`).join('')+`<button type="button" class="addp" data-act="addph"><span class="ap">+</span><span>ছবি যোগ</span></button>`;fillPhotos(w)}
+function fileTile(f,i,edit){const nm=esc(f.n||'');const rm=edit?`<button type="button" data-act="rmph" data-i="${i}" aria-label="ফাইল সরান">×</button>`:'';
+ if(isPdf(f))return `<div class="th pdf"><button type="button" class="pdfb" data-act="fopen" ${edit?`data-i="${i}"`:`data-id="${esc(f.id)}"`} aria-label="PDF খুলুন ${nm}">${I('pdf')}<em>PDF</em><small>${nm||'ফাইল'}</small></button>${rm}</div>`;
+ return `<div class="th"><img ${f.data?`src="${f.data}"`:`data-pid="${esc(f.id)}"`} data-act="view" alt="${esc(f.t||'কাগজ')}-এর ছবি">${rm}</div>`}
+function fileGroups(kind,files,edit){const T=FT[kind]||FT.mut;let h='';
+ for(const t of T){const L=files.map((f,i)=>[f,i]).filter(([f])=>ftOf(kind,f)===t);if(!L.length)continue;
+  h+=`<div class="fgp"><div class="fgh"><b>${esc(t)}</b><span>(${bn(L.length)}টি)</span></div><div class="phs">${L.map(([f,i])=>fileTile(f,i,edit)).join('')}${edit?`<button type="button" class="addp sm" data-act="addf" data-t="${esc(t)}" data-f="img"><span class="ap">+</span><span>ছবি</span></button><button type="button" class="addp sm" data-act="addf" data-t="${esc(t)}" data-f="pdf"><span class="ap">+</span><span>PDF</span></button>`:''}</div></div>`}
+ return h}
+function drawPhs(){const w=$('#phs');if(!w)return;w.innerHTML=fileGroups(FS.kind,FS.files,true)+`<button type="button" class="addf" data-act="addph">${I('plus')}ফাইল যুক্ত করুন</button>`;fillPhotos(w)}
+async function addFiles(){if(!FS)return;const T=FT[FS.kind];const o=await ask({title:'ফাইল যুক্ত করুন',html:`<p class="plh" style="margin-top:0">কোন কাগজ?</p><div class="plist g2" data-multi="1">${T.map((t,i)=>`<label><input type="radio" name="t" value="${esc(t)}"${i===0?' checked':''}><span>${esc(t)}</span></label>`).join('')}</div><p class="plh">ফাইলের ফরম্যাট</p><div class="plist g2" data-multi="1"><label><input type="radio" name="f" value="img" checked><span>${I('photo')}ছবি (JPEG)</span></label><label><input type="radio" name="f" value="pdf"><span>${I('pdf')}PDF</span></label></div><p class="note" style="margin-top:10px">একসাথে কয়েকটি ফাইল বেছে নেওয়া যায়। পরে ওই ধরনের পাশে <b>+ ছবি</b> বা <b>+ PDF</b> চেপে আরও যুক্ত করুন।</p>`,ok:'ফাইল বেছে নিন'});if(!o)return;pickFiles(o.t,o.f)}
+function pickFiles(t,f){if(!FS)return;FS.pendT=(FT[FS.kind]||[]).includes(t)?t:'অন্যান্য';$(f==='pdf'?'#pinp':'#pin').click()}
+const readURL=file=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result));r.onerror=rej;r.readAsDataURL(file)});
+const fname=n=>String(n||'').replace(/[\\/:*?"<>|\n\r]+/g,'_').slice(0,90);
 function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{let mx=1600,q=.72,out;const c=document.createElement('canvas');for(let i=0;i<8;i++){const s=Math.min(1,mx/Math.max(im.width,im.height));c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);if(out.length<230000)break;if(q>.5)q-=.1;else mx*=.8}URL.revokeObjectURL(u);res(out)};im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
-$('#pin').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';if(!FS)return;for(const f of fs){try{const d=await shrink(f);FS.photos.push({id:uid('p'),data:d,isNew:true});drawPhs()}catch{toast('ছবিটি পড়া যায়নি')}}});
+$('#pin').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';if(!FS)return;const t=FS.pendT||'অন্যান্য';let n=0;for(const f of fs){if(f.type&&!/^image\//.test(f.type)){toast('এটি ছবি নয়, PDF যুক্ত করতে PDF বেছে নিন');continue}try{const d=await shrink(f);FS.files.push({id:uid('p'),t,n:fname(f.name),m:'image/jpeg',data:d,isNew:true});n++;drawPhs()}catch{toast('ছবিটি পড়া যায়নি')}}if(n)toast(t+': '+bn(n)+'টি ছবি যুক্ত হয়েছে')});
+$('#pinp').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';if(!FS)return;const t=FS.pendT||'অন্যান্য';let n=0;for(const f of fs){if(!(/pdf/i.test(f.type)||/\.pdf$/i.test(f.name||''))){toast('এটি PDF ফাইল নয়');continue}if(f.size>PDFMAX){toast((f.name||'PDF')+' অনেক বড় (৮ MB-এর বেশি)');continue}try{let d=await readURL(f);const c=d.indexOf(',');if(c<0||d.length-c<5)throw 0;d='data:application/pdf;base64,'+d.slice(c+1);FS.files.push({id:uid('p'),t,n:fname(f.name||'file.pdf'),m:'application/pdf',data:d,isNew:true});n++;drawPhs()}catch{toast('PDF পড়া যায়নি')}}if(n)toast(t+': '+bn(n)+'টি PDF যুক্ত হয়েছে')});
+async function openFile(f){if(!f)return;let d=f.data||await getPhoto(f.id);if(!d){toast('ফাইল পাওয়া যায়নি');return}
+ if(!isPdf(f)){$('#vImg').src=d;$('#viewer').hidden=false;return}
+ const nm=(fname(f.n)||'file').replace(/\.pdf$/i,'')+'.pdf',b=d.slice(d.indexOf(',')+1);
+ if(NAT&&NAT.openData){try{await NAT.openData({data:b,name:nm,mime:'application/pdf'});return}catch(e){}}
+ const toBlob=()=>{const x=atob(b),u=new Uint8Array(x.length);for(let i=0;i<x.length;i++)u[i]=x.charCodeAt(i);return new Blob([u],{type:'application/pdf'})};
+ if(CAP){await saveFile(nm,toBlob(),'PDF কোথায় খুলবেন বা পাঠাবেন?');return}
+ try{const blob=toBlob();const u=URL.createObjectURL(blob);const w=window.open(u,'_blank');if(!w){const a=document.createElement('a');a.href=u;a.download=nm;document.body.appendChild(a);a.click();a.remove()}setTimeout(()=>URL.revokeObjectURL(u),60000)}catch{toast('PDF খোলা যায়নি')}}
 async function save(){
  const kind=FS.kind,v={};
  for(const [,fs] of fieldsOf(kind))for(const [k,l,t,req] of fs){const el=$('#f_'+k);let x=el.value.trim();if(t==='money')x=num(x);else if(t==='tel'||t==='qty')x=en(x);v[k]=x;if(t==='qty')v[k+'Unit']=$('#f_'+k+'Unit').value;if(req&&(t==='money'?!el.value.trim():!x)){toast(l+' দিতে হবে');el.focus();return}}
@@ -876,9 +910,9 @@ async function save(){
  const now=Date.now(),r={...(FS.rec||{}),...v,kind,id:id||uid(kind==='deed'?'d':'m'),updated:now};
  if(!FS.rec){r.created=now;if(kind==='mut'&&v.paid>0)r.pays=[{d:today(),a:v.paid}]}
  else if(kind==='mut'&&v.paid!==(+FS.rec.paid||0))r.pays=[...(FS.rec.pays||[]),{d:today(),a:v.paid-(+FS.rec.paid||0)}];
- for(const p of FS.photos)if(p.isNew)await putPhoto(p.id,p.data);
+ for(const p of FS.files)if(p.isNew)await putPhoto(p.id,p.data);
  for(const p of FS.removed)await delPhoto(p);
- r.photos=FS.photos.map(p=>p.id);delete r._local;
+ r.files=FS.files.map(p=>({id:p.id,t:p.t||'অন্যান্য',n:p.n||'',m:p.m||'image/jpeg'}));delete r.photos;delete r._local;
  if(kind==='deed')ls.set('jr_last',JSON.stringify({district:v.district,upazila:v.upazila}));
  const nw=!FS.rec;closeSheet();await putRec(r);toast(nw?'নতুন তথ্য সংরক্ষিত হয়েছে':'পরিবর্তন সংরক্ষিত হয়েছে');
 }
@@ -908,11 +942,12 @@ function listReport(k,useRange,ret){
  const out=[ti,paper(ti,rng+qn+(k==='sum'?'':'মোট '+bn(R.length)+'টি এন্ট্রি'),body,k!=='sum','2'),fn+'-'+today()+'.pdf',k!=='sum'];if(ret)return out;preview(...out);
 }
 async function recReport(r,ret){
- const dd=r.kind==='deed';let im='';for(const p of r.photos||[]){const d=await getPhoto(p);if(d)im+=`<img src="${d}" alt="">`}
+ const dd=r.kind==='deed';let im='';const F=fl(r);for(const f of F){if(isPdf(f))continue;const d=await getPhoto(f.id);if(d)im+=`<img src="${d}" alt="">`}
+ const fls=F.length?`<p class="flist"><b>সংযুক্ত কাগজপত্র:</b> ${(FT[r.kind]||FT.mut).map(t=>{const L=F.filter(f=>ftOf(r.kind,f)===t);if(!L.length)return '';const p=L.filter(isPdf).length,i=L.length-p;return esc(t)+' ('+[i?bn(i)+'টি ছবি':'',p?bn(p)+'টি PDF':''].filter(Boolean).join(', ')+')'}).filter(Boolean).join(' · ')}</p>`:'';
  const t=dd?'দলিলের বিবরণ':'নামজারির হিসাব ও রসিদ';
 const cb=dd?`<div class="cust"><div class="h">ক্রেতা ও বিক্রেতার তথ্য</div><div>ক্রেতা: <b>${esc(r.buyerName||'')}</b></div><div>বিক্রেতা: <b>${esc(r.sellerName||'')}</b></div><div>মোবাইল: ${H(r.buyerMobile||'')}</div><div>মোবাইল: ${H(r.sellerMobile||'')}</div>${r.buyerAddr||r.sellerAddr?`<div>ঠিকানা: ${esc(r.buyerAddr||'')}</div><div>ঠিকানা: ${esc(r.sellerAddr||'')}</div>`:''}</div>`:`<div class="cust"><div class="h">কাস্টমারের তথ্য</div><div>নাম: <b>${esc(r.custName||'')}</b></div><div>মোবাইল: <b>${H(r.mobile||'')}</b></div><div>আবেদন নং: ${H(r.appNo||'')}</div><div>মৌজা: ${esc(r.mouza||'')}</div></div>`;
  const pt=r.pays?.length?`<table class="rt" style="margin-top:10px"><thead><tr><th class="n">ক্রম</th><th>জমার তারিখ</th><th class="n">টাকা</th></tr></thead><tbody>${r.pays.map((p,i)=>`<tr><td class="n">${bn(i+1)}</td><td>${fdate(p.d)}</td><td class="n">${tk(+p.a||0)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="2">মোট জমা</td><td class="n">${tk(r.pays.reduce((a,p)=>a+(+p.a||0),0))}</td></tr></tfoot></table>`:'';
- const out=[t,paper(t,dd?'দলিল নং '+H(r.deedNo):'আবেদন নং '+H(r.appNo||'—'),cb+rows(r)+pt+(im?`<div class="pim">${im}</div>`:''),false,true,dd?r.buyerName:r.custName),(dd?'dolil-'+en(r.deedNo):'namjari-'+en(r.appNo||r.custName)).replace(/[^\w.-]+/g,'_')+'.pdf',false];if(ret)return out;preview(...out);
+ const out=[t,paper(t,dd?'দলিল নং '+H(r.deedNo):'আবেদন নং '+H(r.appNo||'—'),cb+rows(r)+pt+fls+(im?`<div class="pim">${im}</div>`:''),false,true,dd?r.buyerName:r.custName),(dd?'dolil-'+en(r.deedNo):'namjari-'+en(r.appNo||r.custName)).replace(/[^\w.-]+/g,'_')+'.pdf',false];if(ret)return out;preview(...out);
 }
 function preview(t,html,fn,land,keep){S.curView='report';S.pdf={fn,land,keep};openSheet(t,`<div class="scroll">${html}</div><p class="note" style="margin-top:10px">প্রিন্ট করতে PDF তৈরি করে শেয়ার থেকে প্রিন্টার বা PDF ভিউয়ার বেছে নিন।</p>`,(CAP?'':`<button class="btn" data-act="print">প্রিন্ট</button>`)+`<button class="btn g" data-act="pdf">${I('share')}PDF তৈরি ও শেয়ার</button>`);requestAnimationFrame(fitPaper)}
 function fitPaper(){const sc=$('#shB .scroll'),pp=sc&&sc.querySelector('.paper');if(!pp)return;pp.style.zoom='';const z=Math.min(1,(sc.clientWidth-2)/pp.offsetWidth);if(z<1)pp.style.zoom=String(z)}
@@ -951,7 +986,7 @@ async function makePDF(b){
 /* ---------- backup file ---------- */
 async function exportJSON(b){
  if(b){b.disabled=true}const photos={};
- for(const r of S.recs)for(const p of r.photos||[]){const d=await getPhoto(p);if(d)photos[p]=d}
+ for(const r of S.recs)for(const p of fids(r)){const d=await getPhoto(p);if(d)photos[p]=d}
  const data=JSON.stringify({app:'jomi-hisab',v:2,at:new Date().toISOString(),org:org(),recs:S.recs.map(strip),photos});
  if(await saveFile('jomi-backup-'+today()+'.json',data)){ls.set('jr_bk',String(Date.now()));resched();render()}if(b)b.disabled=false;
 }
@@ -960,9 +995,10 @@ async function importData(d){
  const recs=d.recs.filter(r=>r&&typeof r==='object'&&/^[dm]_[\w-]{3,70}$/.test(r.id||'')&&(r.kind==='deed'||r.kind==='mut'));const nd=recs.filter(r=>r.kind==='deed').length;
  if(!await ask({title:'ব্যাকআপ ফেরত আনবেন?',html:`<p>${bn(nd)}টি দলিল ও ${bn(recs.length-nd)}টি নামজারি পাওয়া গেছে${d.at?' (ব্যাকআপ: '+esc(fdate(String(d.at).slice(0,10)))+')':''}। একই এন্ট্রি থাকলে ব্যাকআপের তথ্য দিয়ে বদলে যাবে, বাকিগুলো যেমন আছে থাকবে।</p>`,ok:'ফেরত আনুন'}))return;
  toast('ফেরত আনা হচ্ছে…');const ph=d.photos&&typeof d.photos==='object'?d.photos:{};
- for(const r of recs){const c={};for(const [k,v] of Object.entries(r))if(['string','number','boolean'].includes(typeof v)||(k==='pays'&&Array.isArray(v))||(k==='photos'&&Array.isArray(v)))c[k]=v;
-  c.photos=(c.photos||[]).filter(p=>typeof p==='string'&&/^p_[\w-]{3,70}$/.test(p));
-  for(const p of c.photos)if(typeof ph[p]==='string'&&ph[p].startsWith('data:image/'))await putPhoto(p,ph[p]);
+ for(const r of recs){const c={};for(const [k,v] of Object.entries(r))if(['string','number','boolean'].includes(typeof v)||(k==='pays'&&Array.isArray(v))||(k==='photos'&&Array.isArray(v))||(k==='files'&&Array.isArray(v)))c[k]=v;
+  if(!Array.isArray(c.files))c.photos=(c.photos||[]).filter(p=>typeof p==='string');
+  c.files=fl(c).filter(f=>f&&typeof f==='object'&&typeof f.id==='string'&&/^p_[\w-]{3,70}$/.test(f.id)).map(f=>({id:f.id,t:String(f.t||'অন্যান্য').slice(0,30),n:fname(f.n),m:/pdf/i.test(String(f.m||''))?'application/pdf':'image/jpeg'}));delete c.photos;
+  for(const f of c.files)if(okData(ph[f.id]))await putPhoto(f.id,ph[f.id]);
   const i=S.recs.findIndex(x=>x.id===c.id);if(i>=0)S.recs[i]=c;else S.recs.push(c)}
  const o=d.org;if(o&&typeof o==='object'&&!org().name){ls.set('jr_orginfo',JSON.stringify(o));if(o.name)ls.set('jr_org',o.name)}else if(typeof o==='string'&&!org().name)ls.set('jr_org',o);
  changed();toast(bn(recs.length)+'টি এন্ট্রি ফেরত আনা হয়েছে');
@@ -1003,8 +1039,10 @@ const A={
  mf:e=>{S.mf=e.dataset.k;document.querySelectorAll('.flt button').forEach(b=>b.classList.toggle('on',b.dataset.k===S.mf));renderList()},
  view:e=>{if(!e.src)return;$('#vImg').src=e.src;$('#viewer').hidden=false},
  vclose:()=>{$('#viewer').hidden=true},
- addph:()=>$('#pin').click(),
- rmph:e=>{const p=FS.photos.splice(+e.dataset.i,1)[0];if(p&&!p.isNew)FS.removed.push(p.id);drawPhs()},
+ addph:()=>addFiles(),
+ addf:e=>pickFiles(e.dataset.t,e.dataset.f),
+ fopen:e=>{if(e.dataset.i!==undefined&&FS)openFile(FS.files[+e.dataset.i]);else{const r=cur();const f=r&&fl(r).find(x=>x.id===e.dataset.id);openFile(f||{id:e.dataset.id,m:'application/pdf'})}},
+ rmph:async e=>{const p=FS.files[+e.dataset.i];if(!p)return;if(!await ask({title:'ফাইলটি সরাবেন?',html:`<p>${esc(p.t||'')} ${isPdf(p)?'PDF':'ছবি'}${p.n?' ('+esc(p.n)+')':''} এই এন্ট্রি থেকে সরে যাবে। সংরক্ষণ করলে মুছে যাবে।</p>`,ok:'সরান',danger:true}))return;FS.files.splice(+e.dataset.i,1);if(!p.isNew)FS.removed.push(p.id);drawPhs()},
  export:e=>exportJSON(e),
  import:()=>$('#imp').click(),
  sigup:()=>$('#sigf').click(),
@@ -1021,7 +1059,7 @@ const A={
  dset:e=>{const b=DS(),k=e.dataset.k;b[k]=e.type==='checkbox'?e.checked:+e.value;ls.set('jr_dset',JSON.stringify(b));resched();toast('ডকুমেন্ট ব্যাকআপের সময়সূচি সংরক্ষিত হয়েছে');render()},
  docnow:async e=>{if(!live().length){toast('ব্যাকআপ নেওয়ার মতো কোনো তথ্য নেই');return}e.disabled=true;const r=await docBackup(x=>{const p=$('#dprog');if(p)p.textContent=x;e.textContent=x});toast(r?bn(r.ok)+'টি PDF তৈরি হয়েছে। নিচের তালিকা থেকে ডাউনলোড করুন।':'ডকুমেন্ট ব্যাকআপ হয়নি');render()},
  bset:e=>{const b=BS(),k=e.dataset.k;b[k]=e.type==='checkbox'?e.checked:+e.value;ls.set('jr_bset',JSON.stringify(b));resched();natSched();if(k==='keep'||k==='every'||k==='hour'||k==='on')toast('অটো ব্যাকআপের সময়সূচি সংরক্ষিত হয়েছে');render()},
- demodel:async()=>{const D=S.recs.filter(r=>r.demo);if(!D.length)return;if(await ask({title:'সব ডেমো তথ্য মুছবেন?',html:`<p>${bn(D.length)}টি ডেমো দলিল ও নামজারি চিরতরে মুছে যাবে। আপনার নিজের যোগ করা তথ্য থাকবে।</p>`,ok:'হ্যাঁ, ডেমো মুছুন',danger:true})){for(const r of D)for(const p of r.photos||[])await delPhoto(p);S.recs=S.recs.filter(r=>!r.demo);ls.set('jr_demo','gone');changed();toast('সব ডেমো তথ্য মুছে ফেলা হয়েছে')}},
+ demodel:async()=>{const D=S.recs.filter(r=>r.demo);if(!D.length)return;if(await ask({title:'সব ডেমো তথ্য মুছবেন?',html:`<p>${bn(D.length)}টি ডেমো দলিল ও নামজারি চিরতরে মুছে যাবে। আপনার নিজের যোগ করা তথ্য থাকবে।</p>`,ok:'হ্যাঁ, ডেমো মুছুন',danger:true})){for(const r of D)for(const p of fids(r))await delPhoto(p);S.recs=S.recs.filter(r=>!r.demo);ls.set('jr_demo','gone');changed();toast('সব ডেমো তথ্য মুছে ফেলা হয়েছে')}},
  demoadd:async()=>{await seedDemo();changed();toast('ডেমো তথ্য যোগ হয়েছে')},
  prest:async e=>{try{const r=await FSP.readFile({path:e.dataset.p,directory:'DOCUMENTS',encoding:'utf8'});importData(JSON.parse(r.data))}catch{toast('ফাইলটি পড়া যায়নি')}},
  orgsave:()=>{const o=odCollect();ls.set('jr_orginfo',JSON.stringify(o));ls.set('jr_org',o.name);render();toast('PDF ডিজাইন সংরক্ষিত হয়েছে')},
@@ -1054,8 +1092,9 @@ $('.bar .mb').innerHTML=I('menu');$('#bSearch').innerHTML=I('search');$('.shh .x
 
 /* ---------- start ---------- */
 (async()=>{
+ {let mg=0;for(const r of S.recs)if(!Array.isArray(r.files)){r.files=fl(r);delete r.photos;mg++}if(mg)saveCache()}
  if(!ls.get('jr_orginfo')&&!ls.get('jr_org')){ls.set('jr_orginfo',JSON.stringify({name:'কামারুল ইসলাম',owner:'দলিল লেখক',license:'১০৪',addr:'ঝিকরগাছা সাব-রেজিস্ট্রি অফিস, ঝিকরগাছা, যশোর',phone:'01722944174, 01911651719',sigL:'কাস্টমারের স্বাক্ষর',sigR:'প্রতিষ্ঠানের স্বাক্ষর ও সিল'}));ls.set('jr_org','কামারুল ইসলাম')}
- if(S.recs.some(r=>r.demo)){for(const r of S.recs.filter(r=>r.demo))for(const p of r.photos||[])await delPhoto(p);S.recs=S.recs.filter(r=>!r.demo);saveCache();}ls.set('jr_demo','gone');
+ if(S.recs.some(r=>r.demo)){for(const r of S.recs.filter(r=>r.demo))for(const p of fids(r))await delPhoto(p);S.recs=S.recs.filter(r=>!r.demo);saveCache();}ls.set('jr_demo','gone');
  render();
  {const o=org();if(o.name)$('#spO').textContent=o.name;setTimeout(()=>{const sp=$('#splash');sp.classList.add('out');setTimeout(()=>sp.remove(),500)},1600)}
  const m=LM();
