@@ -238,6 +238,19 @@ legend{font-weight:700;font-size:15px;color:var(--gtx);padding:0 6px}
 .ggo{all:unset;display:inline-flex;align-items:center;gap:4px;margin-top:14px;padding:9px 16px;border-radius:99px;background:#0B132B;color:#E5C494;font-weight:700;font-size:13.5px;cursor:pointer}
 .sw .tmb{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid #d9c9a8;border-radius:99px;background:#fbf7ef;color:var(--navy);font:inherit;font-size:14px;font-weight:700;white-space:nowrap;margin-right:6px}.sw .tmb .ic{width:16px;height:16px;color:#9a7a4c}.sw .tmb:disabled{opacity:.45}
 .sw .tm{flex:none;width:118px;min-width:118px;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 8px;font:inherit;color:var(--navy);background:#fff;margin-right:10px}.sw .tm:disabled{opacity:.45}
+.paper .lh{display:flex;gap:14px;align-items:center;padding-bottom:10px}
+.paper .lg{width:62px;height:62px;border-radius:15px;background:linear-gradient(135deg,#E5C494,#C5A880 55%,#B39266);display:grid;place-items:center;font-size:21px;font-weight:700;color:#0B132B;flex:none}
+.paper .lm{flex:1}.paper .lm h1{margin:0;font-size:23px;color:#0B132B;line-height:1.25}.paper .lm p{margin:1px 0 0;color:#444;font-size:12.5px}
+.paper .lr{text-align:right;font-size:12.5px;color:#333;border-left:2px solid #C5A880;padding-left:12px;line-height:1.7;max-width:46%}
+.paper .lhl{height:3px;background:#0B132B}.paper .lhl2{height:3px;background:#C5A880;margin-top:2px}
+.paper .ptl{text-align:center;margin:12px 0 10px}.paper .ptl h2{margin:0;font-size:20px;color:#0B132B}.paper .ptl p{margin:3px 0 0;color:#555;font-size:12px}
+.paper .cust{border:1.5px solid #C5A880;border-radius:9px;padding:8px 12px;margin:4px 0 10px;display:grid;grid-template-columns:1fr 1fr;gap:3px 16px;background:#fffdf8}.paper .cust b{color:#0B132B}.paper .cust .h{grid-column:1/-1;font-size:12px;color:#9a7a4c;font-weight:700;border-bottom:1px dashed #e0d3b8;padding-bottom:3px}
+.paper .psig{display:flex;justify-content:space-between;padding-top:44px;margin-bottom:10px;font-size:12.5px}.paper .psig div{width:34%;max-width:210px;border-top:1px solid #333;text-align:center;padding-top:5px}
+.paper .pf{text-align:center;padding-bottom:4px}.paper .pf .l1{height:3px;background:#0B132B}.paper .pf .l2{height:2px;background:#C5A880;margin:2px 0 6px}.paper .pf b{font-size:14.5px;color:#0B132B}.paper .pf span{color:#666;font-size:12.5px}.paper .pf .pfm{font-size:13px;color:#333;margin-top:1px;text-align:center}.paper .pf small{display:block;margin-top:3px;font-size:10px;color:#999}
+.paper .pv-only{margin-top:24px}
+.paper.cap{border:0!important;border-radius:0!important}
+.paper .dv th,.paper .dv td{padding-top:3px!important;padding-bottom:3px!important;font-size:12.5px}
+.paper .psig{padding-top:34px!important}
 .paper{min-width:620px;background:#fff;color:#111;padding:18px;font-family:"SolaimanLipi",sans-serif;font-size:13px;line-height:1.45;border:1px solid #ddd;border-radius:6px}
 .paper.w{min-width:1000px}
 .paper .phd{display:block;text-align:center;border-bottom:3px solid #C5A880;padding-bottom:8px;margin-bottom:10px}
@@ -515,7 +528,7 @@ const GD=[
  {id:'start',ic:'flag',t:'শুরুর আগে — অ্যাপ ইনস্টল ও প্রথমবার খোলা',s:['ফোনে <b>jomi-hisab.apk</b> ফাইলটি নামিয়ে চাপ দিন। প্রথমবার ফোন "অজানা উৎস থেকে ইনস্টল" এর অনুমতি চাইবে, অনুমতি দিন।','অ্যাপ খুললে প্রথমে <b>জমি রেজিস্ট্রেশন ও নামজারি হিসাব</b> লেখা পর্দা আসবে, তারপর সরাসরি ড্যাশবোর্ড খুলবে। শুরুতে কোনো লক নেই।','নোটিফিকেশন আর ফোল্ডারে ফাইল রাখার অনুমতি চাইলে <b>Allow</b> দিন, না হলে রিমাইন্ডার ও অটো ব্যাকআপ কাজ করবে না।','সব তথ্য আপনার ফোনেই থাকে, ইন্টারনেট লাগে না।'],tip:'অ্যাপে কোনো ইন্টারনেট বা অ্যাকাউন্ট লাগে না। শুধু Google Drive-এ ব্যাকআপ পাঠাতে ইন্টারনেট লাগে।'},
  {id:'demo',ic:'info',t:'১. ডেমো তথ্য — দেখে শিখুন, তারপর মুছুন',s:['প্রথমবার খুললে প্রতিটি অপশনে কিছু <b>ডেমো</b> দলিল ও নামজারি দেওয়া থাকে, যাতে বোঝা যায় কোন পাতা কীভাবে কাজ করে। এগুলোর গায়ে লাল <b>ডেমো</b> লেখা থাকে।','ডেমোতে আজকের শুনানি, আগামী শুনানি, তারিখ পেরোনো শুনানি, বাকী, পরিশোধিত, সম্পন্ন, বাতিল, ছবিসহ দলিল ও ট্র্যাশের উদাহরণ আছে।','দেখা শেষ হলে ড্যাশবোর্ডের উপরের হলুদ ঘরে <b>সব ডেমো মুছুন</b> চাপুন। আপনার নিজের যোগ করা তথ্য মুছবে না।','আবার দেখতে চাইলে মেনু → <b>অ্যাপ সম্পর্কে</b> → <b>ডেমো আবার দেখুন</b>।'],go:'dash'},
  {id:'menu',ic:'dash',t:'২. ড্যাশবোর্ড ও মেনু — কোথায় কী',s:['উপরে বাঁয়ের <b>☰</b> বোতাম (বা নিচের <b>আরও</b>) চাপলে সাইড মেনু খোলে। মেনুর পাশের সংখ্যা বলে কোথায় কতগুলো আছে।','ড্যাশবোর্ডের কার্ডগুলো সব কিছু গুনে দেখায়: মোট দলিল, নামজারি, আজকের শুনানি, বাকী, আদায় ইত্যাদি। যেকোনো কার্ডে চাপলে সেই তালিকা খোলে।','নিচের মাঝের সোনালি <b>+</b> বোতাম দিয়ে যেকোনো জায়গা থেকে নতুন দলিল বা নামজারি যোগ করা যায়।','উপরে ডানে 🔍 দিয়ে সার্চ, 🔔 দিয়ে নোটিফিকেশন। ঘণ্টার লাল সংখ্যা মানে আজ কতজনের শুনানি বা টাকা দেওয়ার দিন।'],go:'dash'},
- {id:'org',ic:'office',t:'৩. প্রতিষ্ঠানের তথ্য — নাম, মালিক, সনদ, মোবাইল',s:['মেনু → <b>প্রতিষ্ঠানের তথ্য</b> খুলুন।','প্রতিষ্ঠানের নাম, মালিক/দলিল লেখকের নাম, সনদ নম্বর, মোবাইল ও ঠিকানা লিখে সংরক্ষণ করুন।','এই তথ্য ড্যাশবোর্ড, শুরুর পর্দা আর প্রতিটি PDF রিপোর্টের উপরে ছাপা হবে।'],go:'org'},
+ {id:'org',ic:'office',t:'৩. প্রতিষ্ঠানের তথ্য — PDF-এর লেটারহেড ও নিচের অংশ',s:['মেনু → <b>প্রতিষ্ঠানের তথ্য</b> খুলুন। শুরুতে কামারুল ইসলামের তথ্য বসানো থাকে, দরকার হলে বদলান।','নাম, পদবি (যেমন দলিল লেখক), সনদ নম্বর, অফিস ও ঠিকানা আর মোবাইল নম্বর দিয়ে <b>সংরক্ষণ করুন</b>। একাধিক মোবাইল নম্বর কমা দিয়ে লিখুন।','প্রতিটি PDF-এর উপরে বাঁয়ে নাম, পদবি ও সনদ নম্বর, আর ডানে অফিসের ঠিকানা ছাপা হয়। ঠিকানায় কমা দিলে প্রথম কমার পর থেকে দ্বিতীয় লাইনে যায়।','প্রতিটি পাতার নিচে নাম, পদবি, সনদ আর মোবাইল নম্বর থাকে, সঙ্গে পাতা নম্বর। রসিদ, দলিল আর ব্যক্তির PDF-এ শেষ পাতায় ফুটারের ঠিক উপরে স্বাক্ষরের জায়গা থাকে।'],go:'org'},
  {id:'deed',ic:'deed',t:'৪. নতুন দলিল যোগ করুন',s:['<b>+</b> → <b>নতুন দলিল</b> চাপুন।','দলিল নম্বর, টিকিট নম্বর, তারিখ ও দলিলের ধরন দিন।','ক্রেতা ও বিক্রেতার নাম, পিতা/স্বামীর নাম, মোবাইল ও ঠিকানা দিন।','জেলা, উপজেলা, মৌজা, জে.এল., খতিয়ান, দাগ, জমির পরিমাণ (শতাংশ/একর/কাঠা…) ও জমির শ্রেণি দিন।','নিচে <b>সংরক্ষণ</b> চাপুন। একই দলিল নম্বর আগে থাকলে অ্যাপ সতর্ক করবে।'],tip:'জেলা আর উপজেলা পরের দলিলে নিজে থেকে বসে যায়, প্রতিবার লিখতে হয় না।',go:'deeds'},
  {id:'mut',ic:'mut',t:'৫. নামজারি যোগ ও টাকার হিসাব',s:['<b>+</b> → <b>নতুন নামজারি</b> চাপুন। অথবা কোনো দলিল খুলে <b>নামজারি শুরু</b> চাপুন, তাহলে দলিলের তথ্য নিজে থেকে বসে যাবে।','কাস্টমারের নাম, মোবাইল, মৌজা, জমির পরিমাণ, আবেদন নম্বর, আবেদনের তারিখ ও কেস নম্বর দিন।','<b>মোট টাকা</b> আর <b>জমা দিয়েছে</b> লিখলে <b>বাকী</b> নিজে থেকে হিসাব হয়।','বাকী টাকা কবে দেবে তা <b>বাকী টাকা দেওয়ার তারিখ</b> ঘরে দিন, ওই দিন সকালে রিমাইন্ডার আসবে।','<b>অবস্থা</b> থেকে চলমান, শুনানি, সম্পন্ন বা বাতিল বেছে নিন।'],go:'muts'},
  {id:'pay',ic:'money',t:'৬. জমা যোগ ও বাকী আদায়',s:['বাকী থাকা নামজারি খুলে <b>জমা যোগ</b> চাপুন।','টাকার পরিমাণ ও তারিখ দিয়ে <b>জমা করুন</b> চাপুন। বাকী নিজে থেকে কমে যাবে, আর জমার ইতিহাসে তারিখসহ থেকে যাবে।','মেনু → <b>বাকী আদায়</b> পাতায় যাদের বাকী আছে তাদের তালিকা, সবচেয়ে বেশি বাকী উপরে।','নামজারির PDF রসিদে জমার পুরো ইতিহাস ছাপা হয়।'],go:'due'},
@@ -591,12 +604,12 @@ function personBody(g){
  ${P.length?`<h4>জমার ইতিহাস</h4><table class="rt"><thead><tr><th class="n">ক্রম</th><th>তারিখ</th><th>আবেদন নং</th><th>মৌজা</th><th class="n">টাকা</th></tr></thead><tbody>${P.map((x,i)=>`<tr><td class="n">${bn(i+1)}</td><td>${fdate(x.p.d)}</td><td>${H(x.r.appNo)}</td><td>${esc(x.r.mouza)}</td><td class="n">${tk(+x.p.a||0)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="4">মোট জমা</td><td class="n">${tk(P.reduce((a,x)=>a+(+x.p.a||0),0))}</td></tr></tfoot></table>`:''}`;
 }
 const pFile=g=>('ব্যক্তি-'+g.name+(g.mob?'-'+g.mob:'')).replace(/[\\/:*?"<>|\s]+/g,'_').slice(0,80)+'.pdf';
-function personReport(g,ret){const out=['ব্যক্তির কাজের বিবরণ',paper('ব্যক্তির কাজের বিবরণ',esc(g.name)+(g.mob?' · মোবাইল '+H(g.mob):''),personBody(g),true),pFile(g),true,true];if(ret)return out;preview(...out)}
+function personReport(g,ret){const out=['ব্যক্তির কাজের বিবরণ',paper('ব্যক্তির কাজের বিবরণ',esc(g.name)+(g.mob?' · মোবাইল '+H(g.mob):''),personBody(g),true,true),pFile(g),true,true];if(ret)return out;preview(...out)}
 async function savePeoplePDFs(b){
  const G=people();if(!G.length){toast('কোনো ব্যক্তি নেই');return}
  if(!await ask({title:'সবার PDF ফোনে সেভ করবেন?',html:`<p>${bn(G.length)} জন ব্যক্তির প্রত্যেকের জন্য আলাদা PDF ফাইল ফোনের <b>Documents/JomiHisab/PDF</b> ফোল্ডারে সেভ হবে। আগের ফাইল থাকলে নতুনটি দিয়ে বদলে যাবে।</p>`,ok:'সেভ শুরু করুন'}))return;
  b.disabled=true;const o=b.innerHTML;let ok=0;const box=document.createElement('div');box.id='pdfTmp';document.body.appendChild(box);
- try{for(let i=0;i<G.length;i++){const g=G[i];b.textContent=bn(i+1)+'/'+bn(G.length)+' তৈরি হচ্ছে…';box.innerHTML=paper('ব্যক্তির কাজের বিবরণ',esc(g.name)+(g.mob?' · মোবাইল '+H(g.mob):''),personBody(g),true);
+ try{for(let i=0;i<G.length;i++){const g=G[i];b.textContent=bn(i+1)+'/'+bn(G.length)+' তৈরি হচ্ছে…';box.innerHTML=paper('ব্যক্তির কাজের বিবরণ',esc(g.name)+(g.mob?' · মোবাইল '+H(g.mob):''),personBody(g),true,true);
   try{const blob=await pdfBlob(box.firstElementChild,true);if(await keepPDF(pFile(g),blob))ok++}catch{}}}
  finally{box.remove();b.disabled=false;b.innerHTML=o}
  toast(ok===G.length?bn(ok)+'টি PDF Documents/JomiHisab/PDF ফোল্ডারে সেভ হয়েছে':bn(ok)+'/'+bn(G.length)+'টি PDF সেভ হয়েছে');
@@ -703,7 +716,7 @@ const V={
    <div class="row" style="margin-top:4px"><button class="btn g" data-act="docnow"${docBusy?' disabled':''}>${I('pdf')}${docBusy?'তৈরি হচ্ছে…':'এখনই ডকুমেন্ট ব্যাকআপ'}</button></div>
    <h4 style="margin:16px 0 0;color:var(--navy);font-size:15px">ফোনে রাখা ডকুমেন্ট ব্যাকআপ</h4><ul class="bkl" id="dbk"><li class="note">লোড হচ্ছে…</li></ul></section></div>`},
  org(){const o=org(),f=(k,l,ph)=>`<div class="fl" style="margin-bottom:10px"><label for="o_${k}">${l}</label><input id="o_${k}" value="${esc(o[k]||'')}" placeholder="${ph}" autocomplete="off"></div>`;
-  return `<div class="set"><section class="panel"><div class="ph"><h3>${I('office')}প্রতিষ্ঠানের তথ্য</h3></div><p>এই তথ্য ড্যাশবোর্ড, রিপোর্ট আর রসিদের উপরে ছাপা হবে।</p>${f('name','প্রতিষ্ঠানের নাম','যেমন: মেসার্স রহমান দলিল লেখক')}${f('owner','মালিক / দলিল লেখকের নাম','')}${f('license','সনদ / লাইসেন্স নম্বর','')}${f('phone','মোবাইল নম্বর','')}${f('addr','ঠিকানা','')}<button class="btn g" data-act="orgsave" style="width:100%">সংরক্ষণ করুন</button></section></div>`},
+  return `<div class="set"><section class="panel"><div class="ph"><h3>${I('office')}প্রতিষ্ঠানের তথ্য</h3></div><p>এই তথ্য প্রতিটি PDF ও রসিদের উপরে (লেটারহেড) আর নিচে (নাম ও মোবাইল) ছাপা হবে।</p>${f('name','নাম (PDF-এর উপরে বড় করে)','যেমন: কামারুল ইসলাম')}${f('owner','পদবি','যেমন: দলিল লেখক')}${f('license','সনদ নম্বর','যেমন: ১০৪')}${f('addr','অফিস ও ঠিকানা (কমা দিলে দুই লাইনে ভাগ হবে)','যেমন: ঝিকরগাছা সাব-রেজিস্ট্রি অফিস, ঝিকরগাছা, যশোর')}${f('phone','মোবাইল নম্বর (একাধিক হলে কমা দিয়ে)','যেমন: 01700000000, 01800000000')}<button class="btn g" data-act="orgsave" style="width:100%">সংরক্ষণ করুন</button></section></div>`},
  about(){return `<div class="set"><section class="panel panel--dark"><h3>${I('info')}জমি হিসাব</h3><p>জমি রেজিস্ট্রেশন ও নামজারি হিসাব · সংস্করণ ${bn(VER)}</p></section><section class="panel"><dl class="kv"><dt>মোট দলিল</dt><dd>${bn(deeds().length)}টি</dd><dt>মোট নামজারি</dt><dd>${bn(muts().length)}টি</dd><dt>ট্র্যাশে</dt><dd>${bn(S.recs.filter(r=>r.trash).length)}টি</dd><dt>ডেমো তথ্য</dt><dd>${S.recs.some(r=>r.demo)?`${bn(S.recs.filter(r=>r.demo).length)}টি আছে <button class="btn sm d" data-act="demodel" style="margin-left:6px">মুছুন</button>`:`নেই <button class="btn sm" data-act="demoadd" style="margin-left:6px">ডেমো আবার দেখুন</button>`}</dd><dt>তথ্য রাখা হয়</dt><dd>এই ফোনে (ইন্টারনেট লাগে না)</dd></dl></section></div>`}
 };
 const srch=ph=>`<div class="srch">${I('search')}<input id="q" type="search" placeholder="${ph}" value="${esc(S.q)}" autocomplete="off" aria-label="সার্চ"></div>`;
@@ -797,7 +810,10 @@ async function save(){
 }
 
 /* ---------- reports ---------- */
-const paper=(t,sub,body,w)=>{const o=org();return `<div class="paper${w?' w':''}"><div class="phd"><div><h2>${t}</h2>${o.name?`<p><b>${esc(o.name)}</b>${o.owner?' · '+esc(o.owner):''}${o.license?' · সনদ '+H(o.license):''}</p>`:''}${o.addr||o.phone?`<p>${esc(o.addr||'')}${o.phone?' · মোবাইল '+H(o.phone):''}</p>`:''}${sub?`<p>${sub}</p>`:''}</div><div class="pdt">তারিখ: ${fdate(today())} · ${bangla(new Date())}</div></div>${body}<div class="pft">জমি হিসাব · জমি রেজিস্ট্রেশন ও নামজারি হিসাব</div></div>`};
+const orgL=()=>{const o=org();const ad=String(o.addr||'').trim(),i=ad.indexOf(',');return {...o,nm:o.name||'জমি রেজিস্ট্রেশন ও নামজারি হিসাব',a1:i>0?ad.slice(0,i).trim():ad,a2:i>0?ad.slice(i+1).trim():''}};
+const footHTML=n=>{const o=orgL();return `<div class="pf"><div class="l1"></div><div class="l2"></div>${o.name?`<b>${esc(o.name)}</b><span>${o.owner?' · '+esc(o.owner):''}${o.license?' · সনদ নং- '+H(o.license):''}</span>`:''}${o.phone?`<div class="pfm">মোবাইল: ${H(o.phone)}</div>`:''}<small>পাতা ${bn(n)}</small></div>`};
+const sigHTML=()=>`<div class="psig"><div>কাস্টমারের স্বাক্ষর</div><div>${org().name?'দলিল লেখকের':'প্রতিষ্ঠানের'} স্বাক্ষর ও সিল</div></div>`;
+const paper=(t,sub,body,w,sig)=>{const o=orgL();return `<div class="paper${w?' w':''}"${sig?' data-sig="1"':''}><div class="lh"><div class="lg">জমি</div><div class="lm"><h1>${esc(o.nm)}</h1>${o.owner?`<p>${esc(o.owner)}</p>`:''}${o.license?`<p>সনদ নং- ${H(o.license)}</p>`:''}</div>${o.a1?`<div class="lr">${esc(o.a1)}${o.a2?'<br>'+esc(o.a2):''}</div>`:''}</div><div class="lhl"></div><div class="lhl2"></div><div class="ptl"><h2>${t}</h2>${sub?`<p>${sub}</p>`:''}<p>তারিখ: ${fdate(today())} · ${bangla(new Date())}</p></div>${body}<div class="pv-only">${sig?sigHTML():''}${footHTML(1)}</div></div>`};
 const inR=(d,f,t)=>(!f||(d||'')>=f)&&(!t||(d||'')<=t&&!!d);
 function listReport(k,useRange,ret){
  const f=useRange?($('#rf')?.value||''):'',t=useRange?($('#rt')?.value||''):'',rng=(f||t)?`সময়: ${f?fdate(f):'শুরু'} থেকে ${t?fdate(t):'আজ'} · `:'';
@@ -820,7 +836,9 @@ function listReport(k,useRange,ret){
 async function recReport(r,ret){
  const dd=r.kind==='deed';let im='';for(const p of r.photos||[]){const d=await getPhoto(p);if(d)im+=`<img src="${d}" alt="">`}
  const t=dd?'দলিলের বিবরণ':'নামজারির হিসাব ও রসিদ';
-const out=[t,paper(t,dd?'দলিল নং '+H(r.deedNo):'কাস্টমার: '+esc(r.custName),rows(r)+(r.pays?.length?`<p><b>জমার ইতিহাস:</b> ${r.pays.map(p=>fdate(p.d)+' — '+tk(+p.a||0)).join(', ')}</p>`:'')+(im?`<div class="pim">${im}</div>`:'')),(dd?'dolil-'+en(r.deedNo):'namjari-'+en(r.appNo||r.custName)).replace(/[^\w.-]+/g,'_')+'.pdf',false];if(ret)return out;preview(...out);
+const cb=dd?`<div class="cust"><div class="h">ক্রেতা ও বিক্রেতার তথ্য</div><div>ক্রেতা: <b>${esc(r.buyerName||'')}</b></div><div>বিক্রেতা: <b>${esc(r.sellerName||'')}</b></div><div>মোবাইল: ${H(r.buyerMobile||'')}</div><div>মোবাইল: ${H(r.sellerMobile||'')}</div>${r.buyerAddr||r.sellerAddr?`<div>ঠিকানা: ${esc(r.buyerAddr||'')}</div><div>ঠিকানা: ${esc(r.sellerAddr||'')}</div>`:''}</div>`:`<div class="cust"><div class="h">কাস্টমারের তথ্য</div><div>নাম: <b>${esc(r.custName||'')}</b></div><div>মোবাইল: <b>${H(r.mobile||'')}</b></div><div>আবেদন নং: ${H(r.appNo||'')}</div><div>মৌজা: ${esc(r.mouza||'')}</div></div>`;
+ const pt=r.pays?.length?`<table class="rt" style="margin-top:10px"><thead><tr><th class="n">ক্রম</th><th>জমার তারিখ</th><th class="n">টাকা</th></tr></thead><tbody>${r.pays.map((p,i)=>`<tr><td class="n">${bn(i+1)}</td><td>${fdate(p.d)}</td><td class="n">${tk(+p.a||0)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="2">মোট জমা</td><td class="n">${tk(r.pays.reduce((a,p)=>a+(+p.a||0),0))}</td></tr></tfoot></table>`:'';
+ const out=[t,paper(t,dd?'দলিল নং '+H(r.deedNo):'আবেদন নং '+H(r.appNo||'—'),cb+rows(r)+pt+(im?`<div class="pim">${im}</div>`:''),false,true),(dd?'dolil-'+en(r.deedNo):'namjari-'+en(r.appNo||r.custName)).replace(/[^\w.-]+/g,'_')+'.pdf',false];if(ret)return out;preview(...out);
 }
 function preview(t,html,fn,land,keep){S.curView='report';S.pdf={fn,land,keep};openSheet(t,`<div class="scroll">${html}</div><p class="note" style="margin-top:10px">প্রিন্ট করতে PDF তৈরি করে শেয়ার থেকে প্রিন্টার বা PDF ভিউয়ার বেছে নিন।</p>`,(CAP?'':`<button class="btn" data-act="print">প্রিন্ট</button>`)+`<button class="btn g" data-act="pdf">${I('share')}PDF তৈরি ও শেয়ার</button>`);requestAnimationFrame(fitPaper)}
 function fitPaper(){const sc=$('#shB .scroll'),pp=sc&&sc.querySelector('.paper');if(!pp)return;pp.style.zoom='';const z=Math.min(1,(sc.clientWidth-2)/pp.offsetWidth);if(z<1)pp.style.zoom=String(z)}
@@ -836,7 +854,18 @@ async function saveFile(filename,data,dlgT){
  try{const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);return true}catch{toast('ফাইল নামানো যায়নি');return false}
 }
 const lastBk=()=>{const t=+ls.get('jr_bk')||0;if(!t)return 'এখনো কোনো ব্যাকআপ নেওয়া হয়নি।';const d=Math.floor((Date.now()-t)/864e5);return 'শেষ ব্যাকআপ: '+(d?bn(d)+' দিন আগে।':'আজ।')};
-async function pdfBlob(el,land){const lib=await loadPDF();return lib().set({margin:8,image:{type:'jpeg',quality:.95},html2canvas:{scale:2,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'a4',orientation:land?'landscape':'portrait'},pagebreak:{mode:['css','legacy'],avoid:['tr','h4','.phd']}}).from(el).outputPdf('blob')}
+async function pdfBlob(el,land){const lib=await loadPDF();
+ const pv=[...el.querySelectorAll('.pv-only')];pv.forEach(x=>x.style.display='none');el.classList.add('cap');const sig=el.dataset.sig==='1';
+ const pw=land?297:210,ph=land?210:297,cw=pw-16;
+ const fb=document.createElement('div');fb.style.cssText=`position:fixed;left:-14000px;top:0;width:${el.offsetWidth}px`;document.body.appendChild(fb);
+ const shot=async(i,last)=>{fb.innerHTML=`<div class="paper" style="min-width:0;border:0;border-radius:0;padding:0 18px 4px">${sig&&last?sigHTML():''}${footHTML(i)}</div>`;return lib().set({html2canvas:{scale:2,backgroundColor:'#ffffff'}}).from(fb.firstElementChild).toCanvas().get('canvas')};
+ try{const big=await shot(1,true),bm=Math.ceil(big.height/big.width*cw)+6;
+  const pdf=await lib().set({margin:[8,8,bm,8],image:{type:'jpeg',quality:.95},html2canvas:{scale:2,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'a4',orientation:land?'landscape':'portrait'},pagebreak:{mode:['css','legacy'],avoid:['tr','h4','.cust','.dv tr']}}).from(el).toPdf().get('pdf');
+  const N=pdf.internal.getNumberOfPages();
+  for(let i=1;i<=N;i++){const c=(i===N&&N===1)?big:await shot(i,i===N);const h=c.height/c.width*cw;pdf.setPage(i);pdf.addImage(c.toDataURL('image/jpeg',.92),'JPEG',8,ph-h-4,cw,h)}
+  return pdf.output('blob')}
+ finally{fb.remove();el.classList.remove('cap');pv.forEach(x=>x.style.display='')}
+}
 async function keepPDF(fn,blob){if(!FSP)return false;try{if(!S.fsPerm){try{await FSP.requestPermissions()}catch{}S.fsPerm=1}await FSP.writeFile({path:'JomiHisab/PDF/'+fn,data:await b64(blob),directory:'DOCUMENTS',recursive:true});return true}catch{return false}}
 async function makePDF(b){
  b.disabled=true;const o=b.innerHTML;b.textContent='তৈরি হচ্ছে…';
@@ -940,6 +969,7 @@ $('.bar .mb').innerHTML=I('menu');$('#bSearch').innerHTML=I('search');$('.shh .x
 
 /* ---------- start ---------- */
 (async()=>{
+ if(!ls.get('jr_orginfo')&&!ls.get('jr_org')){ls.set('jr_orginfo',JSON.stringify({name:'কামারুল ইসলাম',owner:'দলিল লেখক',license:'১০৪',addr:'ঝিকরগাছা সাব-রেজিস্ট্রি অফিস, ঝিকরগাছা, যশোর',phone:'01722944174, 01911651719'}));ls.set('jr_org','কামারুল ইসলাম')}
  if(!ls.get('jr_demo')&&!S.recs.length)await seedDemo();
  render();
  {const o=org();if(o.name)$('#spO').textContent=o.name;setTimeout(()=>{const sp=$('#splash');sp.classList.add('out');setTimeout(()=>sp.remove(),500)},1600)}
