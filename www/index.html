@@ -273,6 +273,7 @@ legend{font-weight:700;font-size:15px;color:var(--gtx);padding:0 6px}
 .plist:not(.g4):not(.g3):not(.g2) span{justify-content:flex-start}
 .plist input:checked+span{background:var(--navy);border-color:var(--navy);color:var(--goldl)}
 .yn{max-height:none;overflow:visible}.fl .yn input{width:1px;min-height:0;padding:0}
+.pks{margin-bottom:10px}.plist label[hidden]{display:none}
 .plist input:focus-visible+span{box-shadow:0 0 0 3px rgba(197,168,128,.35)}
 .plh{font-size:13px;color:#64748b;margin:12px 0 6px;font-weight:700}
 .dlb{position:relative}.dlb input{width:100%;padding-right:56px!important}.dlb .pick{position:absolute;top:1px;right:1px;bottom:1px;width:48px;min-height:0;padding:0;border:0;border-left:1px solid #ece4d4;border-radius:0 9px 9px 0;background:#faf7f1;justify-content:center}.dlb .pick:after{width:20px;height:20px;background-size:20px}
@@ -421,7 +422,15 @@ function enhanceDates(root){for(const i of (root||document).querySelectorAll('in
 function dtShow(i){const v=i.parentNode&&i.parentNode.querySelector('.dtv');if(!v)return;v.textContent=i.value?fdate(i.value):'তারিখ বাছুন';v.classList.toggle('dph',!i.value)}
 document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.dt)dtShow(e.target)},true);document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.dt)dtShow(e.target)},true);
 function enhanceSelects(root){enhanceDates(root);for(const sel of (root||document).querySelectorAll('select:not([data-pk])')){if(sel.closest('#dlg'))continue;sel.dataset.pk='1';sel.hidden=true;const b=document.createElement('button');b.type='button';b.className='pick';b.dataset.act='pickopen';const lb=sel.id&&document.querySelector('label[for="'+sel.id+'"]');b.setAttribute('aria-label',(lb?lb.textContent.replace('*','').trim():sel.getAttribute('aria-label')||'বেছে নিন'));b._sel=sel;const sync=()=>{const o=sel.options[sel.selectedIndex];b.innerHTML='<span>'+esc(o?o.text:'')+'</span>'};sync();sel._sync=sync;sel.after(b);if(lb)lb.htmlFor='';}}
-async function pickFrom(title,opts,cur,cols){const o=await ask({title,html:`<div class="plist${cols?' g'+cols:''}">${opts.map(([v,l],i)=>`<label><input type="radio" name="v" value="${esc(v)}"${String(v)===String(cur)?' checked':''}><span>${esc(l)}</span></label>`).join('')}</div>`,ok:'বেছে নিন'});return o?o.v:null}
+const DIST_EN='Dhaka Faridpur Gazipur Gopalganj Kishoreganj Madaripur Manikganj Munshiganj Narayanganj Narsingdi Rajbari Shariatpur Tangail Chattogram/Chittagong CoxsBazar Bandarban Rangamati Khagrachari Cumilla/Comilla Chandpur Brahmanbaria Feni Lakshmipur Noakhali Rajshahi Bogura/Bogra Joypurhat Naogaon Natore Chapainawabganj Pabna Sirajganj Khulna Bagerhat Chuadanga Jashore/Jessore Jhenaidah Kushtia Magura Meherpur Narail Satkhira Barishal/Barisal Barguna Bhola Jhalokati Patuakhali Pirojpur Sylhet Habiganj Moulvibazar Sunamganj Rangpur Dinajpur Gaibandha Kurigram Lalmonirhat Nilphamari Panchagarh Thakurgaon Mymensingh Jamalpur Netrokona Sherpur'.split(' ');
+const pkNorm=x=>String(x||'').toLowerCase().replace(/[\s'’.\-\/]/g,'');
+const pkKey=l=>{const i=DIST.indexOf(l);return pkNorm(l)+' '+(i>=0?pkNorm(DIST_EN[i].replace(/\//g,' ')):'')+(i>=0?' '+DIST_EN[i].split('/').map(pkNorm).join(' '):'')};
+async function pickFrom(title,opts,cur,cols){const srch=opts.length>14;
+ const o=await ask({title,html:`${srch?`<input class="inp pks" type="search" placeholder="খুঁজুন: নাম লিখুন" autocomplete="off" aria-label="খুঁজুন">`:''}<div class="plist${cols?' g'+cols:''}">${opts.map(([v,l],i)=>`<label data-s="${esc(pkKey(l))}"><input type="radio" name="v" value="${esc(v)}"${String(v)===String(cur)?' checked':''}><span>${esc(l)}</span></label>`).join('')}</div>${srch?'<p class="note pkn" hidden>এই নামে কিছু মেলেনি। বাতিল চেপে ঘরে নিজে লিখে দিন।</p>':''}`,ok:'বেছে নিন'});
+ return o&&o.v!=null?o.v:null}
+function pkFilter(i){const q=pkNorm(i.value),L=[...$('#dlgB .plist').children];let n=0;for(const l of L){const hit=!q||l.dataset.s.includes(q);l.hidden=!hit;if(hit)n++}const e=$('#dlgB .pkn');if(e)e.hidden=n>0}
+document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.contains('pks'))pkFilter(e.target)});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('pks')){e.preventDefault();const l=[...$('#dlgB .plist').children].find(x=>!x.hidden);if(l){const r=l.querySelector('input');r.checked=true;$('#dlgY').click()}}});
 document.addEventListener('change',e=>{if(e.target.name==='v'&&e.target.closest('.plist')&&e.target.closest('#dlg')&&!e.target.closest('.plist').dataset.multi)$('#dlgY').click()});
 /* ---------- toast & dialog ---------- */
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3400)}
