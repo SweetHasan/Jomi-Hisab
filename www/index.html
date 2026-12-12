@@ -272,6 +272,7 @@ legend{font-weight:700;font-size:15px;color:var(--gtx);padding:0 6px}
 .plist span{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:6px 10px;border:1.5px solid #e2dccf;border-radius:14px;background:#fff;color:var(--navy);font-weight:600;font-size:15px;text-align:center}
 .plist:not(.g4):not(.g3):not(.g2) span{justify-content:flex-start}
 .plist input:checked+span{background:var(--navy);border-color:var(--navy);color:var(--goldl)}
+.yn{max-height:none;overflow:visible}.fl .yn input{width:1px;min-height:0;padding:0}
 .plist input:focus-visible+span{box-shadow:0 0 0 3px rgba(197,168,128,.35)}
 .plh{font-size:13px;color:#64748b;margin:12px 0 6px;font-weight:700}
 .dlb{position:relative}.dlb input{width:100%;padding-right:56px!important}.dlb .pick{position:absolute;top:1px;right:1px;bottom:1px;width:48px;min-height:0;padding:0;border:0;border-left:1px solid #ece4d4;border-radius:0 9px 9px 0;background:#faf7f1;justify-content:center}.dlb .pick:after{width:20px;height:20px;background-size:20px}
@@ -394,8 +395,8 @@ const DF=[
  ['অন্যান্য',[['note','মন্তব্য','area']]]
 ];
 const MF=[
- ['নামজারির তথ্য',[['custName','কাস্টমারের নাম','text',1],['mobile','মোবাইল নম্বর','tel'],['mouza','মৌজা'],['area','জমির পরিমাণ','qty'],['appNo','আবেদন নম্বর'],['appDate','আবেদনের তারিখ','date'],['caseNo','নামজারি কেস নম্বর'],['deedRef','সংশ্লিষ্ট দলিল নম্বর']]],
- ['শুনানি ও অবস্থা',[['status','অবস্থা','sel',0,ST],['hearingDate','শুনানির তারিখ','date']]],
+ ['নামজারির তথ্য',[['custName','কাস্টমারের নাম','text',1],['mobile','মোবাইল নম্বর','tel'],['mouza','মৌজা'],['area','জমির পরিমাণ','qty'],['appNo','আবেদন নম্বর'],['appDate','আবেদনের তারিখ','date'],['caseNo','নামজারি কেস নম্বর'],['deedRef','সংশ্লিষ্ট দলিল নম্বর'],['khatian','খতিয়ান নম্বর'],['deedDate','দলিল সম্পাদনের তারিখ','date']]],
+ ['শুনানি ও অবস্থা',[['status','অবস্থা','sel',0,ST],['hearingDate','শুনানির তারিখ','date'],['dcr','ডিসিআর প্রদান','yn']]],
  ['টাকার হিসাব',[['total','মোট টাকা','money',1],['paid','জমা দিয়েছে','money'],['payDate','বাকী টাকা দেওয়ার তারিখ','date']]],
  ['অন্যান্য',[['note','মন্তব্য','area']]]
 ];
@@ -888,13 +889,14 @@ function fieldHTML([k,l,t='text',req,o],v){
  else if(t==='date')inp=`<input type="date" id="f_${k}" value="${val}">`;
  else if(t==='tel')inp=`<input type="tel" inputmode="tel" id="f_${k}" value="${esc(bn(v[k]??''))}" autocomplete="off">`;
  else if(t==='money')inp=`<input inputmode="decimal" id="f_${k}" value="${v[k]?esc(bn(v[k])):''}" placeholder="০" autocomplete="off">`;
+ else if(t==='yn')inp=`<div class="plist g2 yn" id="f_${k}" role="radiogroup">${['হ্যাঁ','না'].map(x=>`<label><input type="radio" name="f_${k}" value="${x}"${x===v[k]?' checked':''}><span>${x}</span></label>`).join('')}</div>`;
  else if(t==='sel')inp=`<select id="f_${k}">${o.map(x=>`<option${x===v[k]?' selected':''}>${x}</option>`).join('')}</select>`;
  else if(t==='qty')inp=`<div class="qty"><input inputmode="decimal" id="f_${k}" value="${esc(bn(v[k]??''))}" autocomplete="off"><select id="f_${k}Unit" aria-label="একক">${UN.map(x=>`<option${x===(v[k+'Unit']||'শতাংশ')?' selected':''}>${x}</option>`).join('')}</select></div>`;
  else inp=o?`<div class="dlb"><input id="f_${k}" value="${val}" autocomplete="off" placeholder="লিখুন, বা ডানের তীর চেপে বেছে নিন"><button type="button" class="pick" data-act="dlpick" data-k="${k}" aria-label="${esc(l)} তালিকা থেকে বেছে নিন"></button></div>`:`<input id="f_${k}" value="${val}" autocomplete="off">`;
  return `<div class="fl${t==='area'?' wide':''}"><label for="f_${k}">${l}${req?'<b class="rq">*</b>':''}</label>${inp}</div>`;
 }
 function form(kind,rec,pre){
- const v=rec||{...(kind==='deed'?lj('jr_last',{}):{}),...(kind==='mut'?{appDate:today(),status:'চলমান'}:{deedDate:today()}),...(pre||{})};
+ const v=rec||{...(kind==='deed'?lj('jr_last',{}):{}),...(kind==='mut'?{appDate:today(),status:'চলমান',dcr:'না'}:{deedDate:today()}),...(pre||{})};
  FS={kind,rec,files:fl(rec||{}).map(f=>({...f})),removed:[]};S.curView='form';
  let h='';for(const [sec,fs] of fieldsOf(kind))h+=`<fieldset><legend>${sec}</legend><div class="fg">${fs.map(f=>fieldHTML(f,v)).join('')}</div>${sec==='টাকার হিসাব'?'<div class="live" id="live"></div>':''}</fieldset>`;
  h+=`<fieldset><legend>কাগজপত্র ও ফাইল</legend><div id="phs"></div><p class="note">${FS.kind==='deed'?'টিকিট, পর্চা, খাজনা':'দলিল, খতিয়ান, খাজনা, ওয়ারেশ সনদ'} বা অন্যান্য কাগজের ছবি (JPEG) বা PDF যুক্ত করুন। একই ধরনে যত খুশি ফাইল দেওয়া যায়।</p></fieldset>`;
@@ -940,7 +942,7 @@ async function openFile(f){if(!f)return;let d=f.data||await getPhoto(f.id);if(!d
 $('#pvS').addEventListener('click',e=>{if(e.target.tagName==='IMG'){const sc=$('#pvS'),y=sc.scrollTop/Math.max(1,sc.scrollHeight);sc.classList.toggle('z');sc.scrollTop=y*sc.scrollHeight}});
 async function save(){
  const kind=FS.kind,v={};
- for(const [,fs] of fieldsOf(kind))for(const [k,l,t,req] of fs){const el=$('#f_'+k);let x=el.value.trim();if(t==='money')x=num(x);else if(t==='tel'||t==='qty')x=en(x);v[k]=x;if(t==='qty')v[k+'Unit']=$('#f_'+k+'Unit').value;if(req&&(t==='money'?!el.value.trim():!x)){toast(l+' দিতে হবে');el.focus();return}}
+ for(const [,fs] of fieldsOf(kind))for(const [k,l,t,req] of fs){const el=$('#f_'+k);if(t==='yn'){v[k]=(el.querySelector('input:checked')||{}).value||'';continue}let x=el.value.trim();if(t==='money')x=num(x);else if(t==='tel'||t==='qty')x=en(x);v[k]=x;if(t==='qty')v[k+'Unit']=$('#f_'+k+'Unit').value;if(req&&(t==='money'?!el.value.trim():!x)){toast(l+' দিতে হবে');el.focus();return}}
  const id=FS.rec?.id,dupK=kind==='deed'?'deedNo':'appNo';
  if(v[dupK]&&S.recs.some(r=>r.kind===kind&&!r.trash&&r.id!==id&&en(r[dupK]).trim()===en(v[dupK]).trim())){if(!await ask({title:'একই নম্বর আগে থেকে আছে',html:`<p>${kind==='deed'?'দলিল':'আবেদন'} নম্বর ${H(v[dupK])} দিয়ে আরেকটি এন্ট্রি আছে। তবুও সংরক্ষণ করবেন?</p>`,ok:'হ্যাঁ, সংরক্ষণ'}))return}
  const b=$('#shF .btn.g');b.disabled=true;b.textContent='সংরক্ষণ হচ্ছে…';
@@ -1001,16 +1003,18 @@ async function saveFile(filename,data,dlgT){
 }
 const lastBk=()=>{const t=+ls.get('jr_bk')||0;if(!t)return 'এখনো কোনো ব্যাকআপ নেওয়া হয়নি।';const d=Math.floor((Date.now()-t)/864e5);return 'শেষ ব্যাকআপ: '+(d?bn(d)+' দিন আগে।':'আজ।')};
 async function pdfBlob(el,land){const lib=await loadPDF();
+ // the page behind the sheet may be scrolled; html2canvas then shifts everything down and cuts the bottom, so draw from the top
+ const sx=window.pageXOffset||0,sy=window.pageYOffset||0;if(sx||sy)window.scrollTo(0,0);const H2C={scale:2,backgroundColor:'#ffffff',scrollX:0,scrollY:0};
  const pv=[...el.querySelectorAll('.pv-only')];pv.forEach(x=>x.style.display='none');el.classList.add('cap');const sig=el.dataset.sig||'',cn=el.dataset.cn||'';
  const pw=land?297:210,ph=land?210:297,cw=pw-16;
  const fb=document.createElement('div');fb.style.cssText=`position:fixed;left:-14000px;top:0;width:${el.offsetWidth}px`;document.body.appendChild(fb);
- const shot=async(i,last)=>{fb.innerHTML=`<div class="paper" style="min-width:0;border:0;border-radius:0;padding:0 18px 4px">${last?sigHTML(sig,cn):''}${footHTML(i)}</div>`;return lib().set({html2canvas:{scale:2,backgroundColor:'#ffffff'}}).from(fb.firstElementChild).toCanvas().get('canvas')};
+ const shot=async(i,last)=>{fb.innerHTML=`<div class="paper" style="min-width:0;border:0;border-radius:0;padding:0 18px 4px">${last?sigHTML(sig,cn):''}${footHTML(i)}</div>`;return lib().set({html2canvas:H2C}).from(fb.firstElementChild).toCanvas().get('canvas')};
  try{const big=await shot(1,true),bm=Math.ceil(big.height/big.width*cw)+6;
-  const pdf=await lib().set({margin:[8,8,bm,8],image:{type:'jpeg',quality:.95},html2canvas:{scale:2,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'a4',orientation:land?'landscape':'portrait'},pagebreak:{mode:['css','legacy'],avoid:['tr','h4','.cust','.dv tr']}}).from(el).toPdf().get('pdf');
+  const pdf=await lib().set({margin:[8,8,bm,8],image:{type:'jpeg',quality:.95},html2canvas:H2C,jsPDF:{unit:'mm',format:'a4',orientation:land?'landscape':'portrait'},pagebreak:{mode:['css','legacy'],avoid:['tr','h4','.cust','.dv tr']}}).from(el).toPdf().get('pdf');
   const N=pdf.internal.getNumberOfPages();
   for(let i=1;i<=N;i++){const c=(i===N&&N===1)?big:await shot(i,i===N);const h=c.height/c.width*cw;pdf.setPage(i);pdf.addImage(c.toDataURL('image/jpeg',.92),'JPEG',8,ph-h-4,cw,h)}
   return pdf.output('blob')}
- finally{fb.remove();el.classList.remove('cap');pv.forEach(x=>x.style.display='')}
+ finally{fb.remove();el.classList.remove('cap');pv.forEach(x=>x.style.display='');if(sx||sy)window.scrollTo(sx,sy)}
 }
 async function keepPDF(fn,blob){if(!FSP)return false;try{if(!S.fsPerm){try{await FSP.requestPermissions()}catch{}S.fsPerm=1}await FSP.writeFile({path:DOCDIR+'/সেভ করা PDF/'+fn,data:await b64(blob),directory:'DOCUMENTS',recursive:true});return true}catch{return false}}
 async function makePDF(b){
@@ -1063,7 +1067,7 @@ const A={
  restore:async()=>{const r=cur();if(!r)return;const n={...r,updated:Date.now()};delete n.trash;delete n.trashedAt;closeSheet();await putRec(n);toast('ফেরত আনা হয়েছে')},
  purge:async()=>{const r=cur();if(!r)return;if(await ask({title:'স্থায়ীভাবে মুছবেন?',html:'<p>এটি ও এর সব ছবি চিরতরে মুছে যাবে, আর ফেরত আনা যাবে না।</p>',ok:'হ্যাঁ, মুছুন',danger:true})){closeSheet();await purge(r);toast('স্থায়ীভাবে মুছে ফেলা হয়েছে')}},
  emptytrash:async()=>{const T=S.recs.filter(r=>r.trash);if(await ask({title:'ট্র্যাশ খালি করবেন?',html:`<p>${bn(T.length)}টি এন্ট্রি ও তাদের ছবি চিরতরে মুছে যাবে।</p>`,ok:'খালি করুন',danger:true})){for(const r of T)await purge(r);toast('ট্র্যাশ খালি হয়েছে')}},
- tomut:()=>{const r=cur();if(r)form('mut',null,{custName:r.buyerName,mobile:r.buyerMobile,mouza:r.mouza,area:r.area,areaUnit:r.areaUnit,deedRef:r.deedNo})},
+ tomut:()=>{const r=cur();if(r)form('mut',null,{custName:r.buyerName,mobile:r.buyerMobile,mouza:r.mouza,area:r.area,areaUnit:r.areaUnit,deedRef:r.deedNo,khatian:r.khatian,deedDate:r.deedDate})},
  pay:async()=>{const r=cur();if(!r)return;const o=await ask({title:'জমা যোগ করুন',html:`<p>${esc(r.custName)} · বর্তমান বাকী <b class="red">${tk(due(r))}</b></p><label for="pa">টাকার পরিমাণ</label><input class="inp" id="pa" name="a" inputmode="decimal" required><label for="pd">তারিখ</label><input class="inp" id="pd" name="d" type="date" value="${today()}">`,ok:'জমা করুন'});if(!o)return;const a=num(o.a);if(a<=0){toast('সঠিক টাকার পরিমাণ দিন');return}const n={...r,paid:(+r.paid||0)+a,pays:[...(r.pays||[]),{d:o.d||today(),a}],updated:Date.now()};await putRec(n);toast(tk(a)+' জমা হয়েছে, বাকী '+tk(due(n)))},
  rpdf:()=>{const r=cur();if(r)recReport(r)},
  report:e=>listReport(e.dataset.k,!!e.dataset.r),
