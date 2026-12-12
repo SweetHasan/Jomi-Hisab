@@ -187,6 +187,10 @@ legend{font-weight:700;font-size:15px;color:var(--gtx);padding:0 6px}
 .toast[hidden]{display:none}
 .viewer{position:fixed;inset:0;background:#000;z-index:96;display:flex;align-items:center;justify-content:center}
 .viewer[hidden]{display:none}
+.pdfv{position:fixed;inset:0;background:#525659;z-index:96;display:flex;flex-direction:column}.pdfv[hidden]{display:none}
+.pvb{display:flex;align-items:center;gap:6px;padding:calc(8px + env(safe-area-inset-top)) 8px 8px 12px;background:#0B132B;color:#fff}.pvb b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+.pvb button{border:0;border-radius:8px;background:rgba(255,255,255,.14);color:#fff;font:inherit;font-size:14px;padding:8px 10px;white-space:nowrap}.pvb .x{width:40px;height:40px;padding:0;border-radius:50%;font-size:22px}
+.pvs{flex:1;overflow:auto;padding:10px;-webkit-overflow-scrolling:touch}.pvs img{display:block;width:100%;margin:0 auto 10px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}.pvs.z img{width:200%;max-width:none}.pvs p{color:#fff;text-align:center;margin:20px 0}
 .viewer img{max-width:100%;max-height:100%;object-fit:contain}
 .viewer button{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;width:48px;height:48px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:24px}
 .set{display:grid;gap:14px;max-width:760px}
@@ -323,6 +327,7 @@ legend{font-weight:700;font-size:15px;color:var(--gtx);padding:0 6px}
   <button class="lnk" id="lkX" data-act="lkcancel" hidden>বাতিল করুন</button>
 </div>
 <div class="dlg" id="dlg" hidden><form class="dlgb" id="dlgF"><h3 id="dlgT"></h3><div id="dlgB"></div><div class="row" style="margin-top:14px"><button type="button" class="btn" id="dlgN">বাতিল</button><button class="btn g" id="dlgY">ঠিক আছে</button></div></form></div>
+<div class="pdfv" id="pdfv" hidden><div class="pvb"><b id="pvT"></b><button type="button" data-act="pvext">অন্য অ্যাপে</button><button type="button" data-act="pvshare">শেয়ার</button><button type="button" class="x" data-act="pvclose" aria-label="বন্ধ">×</button></div><div class="pvs" id="pvS"></div></div>
 <div class="viewer" id="viewer" hidden><img id="vImg" alt="কাগজের ছবি"><button data-act="vclose" aria-label="বন্ধ">×</button></div>
 <div class="toast" id="toast" hidden role="status"></div>
 <input type="file" id="imp" accept=".json,application/json" hidden>
@@ -632,7 +637,7 @@ const GD=[
  {id:'glance',ic:'stack',t:'৮. একনজরে দলিল ও নামজারির তালিকা',s:['মেনু → <b>একনজরে তালিকা</b>। সব দলিল আর নামজারি তারিখ অনুযায়ী একটা টেবিলে থাকে।','উপরের বোতাম দিয়ে শুধু দলিল, শুধু নামজারি, এ মাসের, বাকী আছে বা চলমান নামজারি বেছে নিন।','যেকোনো সারিতে চাপলে পুরো বিবরণ খোলে।','<b>তালিকা PDF</b> চাপলে যেটুকু দেখছেন সেটাই PDF হয়।'],tip:'ড্যাশবোর্ডেও একনজরে তালিকার শেষ ৮টি এন্ট্রি দেখা যায়।',go:'glance'},
  {id:'people',ic:'user',t:'৯. ব্যক্তির তালিকা ও প্রতিটি ব্যক্তির কাজের PDF',s:['মেনু → <b>ব্যক্তির তালিকা</b>। ক্রেতা, বিক্রেতা ও কাস্টমারদের নাম আর মোবাইল মিলিয়ে একজন ব্যক্তি ধরা হয়।','যেকোনো ব্যক্তিতে চাপলে তার সব দলিল, নামজারি, জমা ও বাকী একসাথে দেখা যায়।','<b>এই ব্যক্তির সব কাজ PDF</b> চাপলে PDF তৈরি হয়ে ফোনের <b>Documents › JomiHisab › PDF</b> ফোল্ডারে সেভ হয়, আর শেয়ারও করা যায়।','<b>সবার PDF ফোনে সেভ</b> চাপলে প্রত্যেক ব্যক্তির আলাদা PDF একসাথে সেভ হয়।','দলিল বা নামজারি খুলে <b>ক্রেতার/কাস্টমারের সব কাজ</b> চাপলেও সেই ব্যক্তির পাতা খোলে।'],tip:'একই ব্যক্তির সব এন্ট্রিতে একই মোবাইল নম্বর দিলে তালিকা সবচেয়ে ঠিকঠাক মেলে।',go:'people'},
  {id:'search',ic:'search',t:'১০. সার্চ — নাম, দলিল নম্বর, আবেদন নম্বর',s:['উপরের 🔍 চাপুন।','নাম, দলিল নম্বর, আবেদন নম্বর, মোবাইল, দাগ বা খতিয়ান লিখুন। বাংলা বা ইংরেজি সংখ্যা, দুটোতেই খোঁজা যায়।','প্রতিটি তালিকার উপরেও আলাদা সার্চ ঘর আছে।'],go:'search'},
- {id:'photo',ic:'photo',t:'১১. কাগজপত্র ও ফাইল (ছবি বা PDF) রাখা',s:['দলিল বা নামজারির ফর্মের নিচে <b>ফাইল যুক্ত করুন</b> চাপুন।','কোন কাগজ বেছে নিন। দলিলে: টিকিট, পর্চা, খাজনা, অন্যান্য। নামজারিতে: দলিল, খতিয়ান, খাজনা, ওয়ারেশ সনদ, অন্যান্য।','তারপর ফরম্যাট বেছে নিন: <b>ছবি (JPEG)</b> বা <b>PDF</b>। একসাথে কয়েকটি ফাইল বেছে নেওয়া যায়।','প্রতিটি ধরনের পাশে <b>+ ছবি</b> বা <b>+ PDF</b> চেপে একটার পর একটা যত খুশি ফাইল যুক্ত করা যায়।','ছবি ছোট করে রাখা হয় যাতে ফোনে জায়গা কম লাগে। ছবিতে চাপলে বড় করে দেখা যায়, PDF-এ চাপলে ফোনের PDF অ্যাপে খোলে। একটি PDF সর্বোচ্চ ৮ MB।','ব্যাকআপে সব ছবি ও PDF থাকে। দলিল বা নামজারির PDF-এ ছবিগুলো ছাপা হয়, আর সংযুক্ত কাগজের তালিকা থাকে।']},
+ {id:'photo',ic:'photo',t:'১১. কাগজপত্র ও ফাইল (ছবি বা PDF) রাখা',s:['দলিল বা নামজারির ফর্মের নিচে <b>ফাইল যুক্ত করুন</b> চাপুন।','কোন কাগজ বেছে নিন। দলিলে: টিকিট, পর্চা, খাজনা, অন্যান্য। নামজারিতে: দলিল, খতিয়ান, খাজনা, ওয়ারেশ সনদ, অন্যান্য।','তারপর ফরম্যাট বেছে নিন: <b>ছবি (JPEG)</b> বা <b>PDF</b>। একসাথে কয়েকটি ফাইল বেছে নেওয়া যায়।','প্রতিটি ধরনের পাশে <b>+ ছবি</b> বা <b>+ PDF</b> চেপে একটার পর একটা যত খুশি ফাইল যুক্ত করা যায়।','ছবি ছোট করে রাখা হয় যাতে ফোনে জায়গা কম লাগে। ছবিতে চাপলে বড় করে দেখা যায়, PDF-এ চাপলে অ্যাপের ভেতরেই পাতাগুলো দেখা যায়, পাতায় চাপলে বড় হয়। উপরের <b>অন্য অ্যাপে</b> বা <b>শেয়ার</b> দিয়ে অন্য অ্যাপে খোলা বা পাঠানো যায়। একটি PDF সর্বোচ্চ ৮ MB, আর আসল PDF না হলে যুক্ত হয় না।','ব্যাকআপে সব ছবি ও PDF থাকে। দলিল বা নামজারির PDF-এ ছবিগুলো ছাপা হয়, আর সংযুক্ত কাগজের তালিকা থাকে।']},
  {id:'trash',ic:'trash',t:'১২. সম্পাদনা, মুছা ও ট্র্যাশ',s:['যেকোনো এন্ট্রি খুলে <b>সম্পাদনা</b> চেপে তথ্য বদলান।','<b>মুছুন</b> চাপলে এন্ট্রি ট্র্যাশে যায়, সঙ্গে সঙ্গে মুছে যায় না।','মেনু → <b>ট্র্যাশ</b> থেকে <b>ফেরত আনুন</b> বা <b>স্থায়ীভাবে মুছুন</b>।'],go:'trash'},
  {id:'report',ic:'report',t:'১৩. রিপোর্ট, PDF, প্রিন্ট ও Excel',s:['মেনু → <b>রিপোর্ট ও প্রিন্ট</b>।','শুরুর ও শেষ তারিখ দিয়ে দলিলের তালিকা, নামজারির তালিকা, আদায়ের হিসাব, বাকীর তালিকা, শুনানির তালিকা বা সারসংক্ষেপ বেছে নিন।','<b>PDF তৈরি ও শেয়ার</b> চাপুন। শেয়ার থেকে প্রিন্টার, WhatsApp, Drive বা PDF ভিউয়ার বেছে নিন।','Excel-এ কাজ করতে <b>Excel (CSV) ফাইল</b> থেকে দলিল বা নামজারির ফাইল নিন।','যেকোনো একটি দলিল বা নামজারির PDF রসিদ নিতে সেটি খুলে <b>PDF</b> চাপুন।'],go:'reports'},
  {id:'notif',ic:'bell',t:'১৪. নোটিফিকেশন ও রিমাইন্ডার',s:['মেনু → <b>নোটিফিকেশন</b>।','শুনানির আগের দিন, শুনানির দিন, বাকী টাকা দেওয়ার দিন, আর অনেক দিন ব্যাকআপ না নিলে রিমাইন্ডার আসে।','প্রতিটি রিমাইন্ডারের পাশের ঘড়িতে চেপে নিজের পছন্দমতো সময় দিন। শুরুতে সন্ধ্যা ৬টা, সকাল ৮টা, সকাল ৯টা ও রাত ৮টা দেওয়া থাকে।','যেটা চান না সেটা বন্ধ করুন। <b>পরীক্ষামূলক নোটিফিকেশন</b> চেপে দেখে নিন ঠিকমতো আসছে কিনা।','নোটিফিকেশনে চাপলে সেই নামজারি সরাসরি খুলে যায়।'],tip:'কিছু ফোনে (Xiaomi, Oppo, Vivo, Realme) Settings → Battery থেকে জমি হিসাবকে "No restrictions" দিলে রিমাইন্ডার সময়মতো আসে।',go:'notif'},
@@ -911,14 +916,28 @@ const readURL=file=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()
 const fname=n=>String(n||'').replace(/[\\/:*?"<>|\n\r]+/g,'_').slice(0,90);
 function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{let mx=1600,q=.72,out;const c=document.createElement('canvas');for(let i=0;i<8;i++){const s=Math.min(1,mx/Math.max(im.width,im.height));c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);if(out.length<230000)break;if(q>.5)q-=.1;else mx*=.8}URL.revokeObjectURL(u);res(out)};im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
 $('#pin').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';if(!FS)return;const t=FS.pendT||'অন্যান্য';let n=0;for(const f of fs){if(f.type&&!/^image\//.test(f.type)){toast('এটি ছবি নয়, PDF যুক্ত করতে PDF বেছে নিন');continue}try{const d=await shrink(f);FS.files.push({id:uid('p'),t,n:fname(f.name),m:'image/jpeg',data:d,isNew:true});n++;drawPhs()}catch{toast('ছবিটি পড়া যায়নি')}}if(n)toast(t+': '+bn(n)+'টি ছবি যুক্ত হয়েছে')});
-$('#pinp').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';if(!FS)return;const t=FS.pendT||'অন্যান্য';let n=0;for(const f of fs){if(!(/pdf/i.test(f.type)||/\.pdf$/i.test(f.name||''))){toast('এটি PDF ফাইল নয়');continue}if(f.size>PDFMAX){toast((f.name||'PDF')+' অনেক বড় (৮ MB-এর বেশি)');continue}try{let d=await readURL(f);const c=d.indexOf(',');if(c<0||d.length-c<5)throw 0;d='data:application/pdf;base64,'+d.slice(c+1);FS.files.push({id:uid('p'),t,n:fname(f.name||'file.pdf'),m:'application/pdf',data:d,isNew:true});n++;drawPhs()}catch{toast('PDF পড়া যায়নি')}}if(n)toast(t+': '+bn(n)+'টি PDF যুক্ত হয়েছে')});
+$('#pinp').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';if(!FS)return;const t=FS.pendT||'অন্যান্য';let n=0;for(const f of fs){if(!(/pdf/i.test(f.type)||/\.pdf$/i.test(f.name||''))){toast('এটি PDF ফাইল নয়');continue}if(f.size>PDFMAX){toast((f.name||'PDF')+' অনেক বড় (৮ MB-এর বেশি)');continue}try{let d=await readURL(f);const c=d.indexOf(',');if(c<0||d.length-c<5)throw 0;if(!pdfSig(d.slice(c+1))){toast((f.name||'ফাইলটি')+' আসল PDF নয় বা পুরো নামানো নেই, তাই যুক্ত হয়নি');continue}d='data:application/pdf;base64,'+d.slice(c+1);FS.files.push({id:uid('p'),t,n:fname(f.name||'file.pdf'),m:'application/pdf',data:d,isNew:true});n++;drawPhs()}catch{toast('PDF পড়া যায়নি')}}if(n)toast(t+': '+bn(n)+'টি PDF যুক্ত হয়েছে')});
+const pdfSig=b=>{try{const x=atob(String(b||'').slice(0,1400).replace(/[^A-Za-z0-9+/=]/g,'')),i=x.indexOf('%PDF');return i>=0&&i<1024}catch{return false}};
+let PV=null;
+async function pvExt(){if(!PV)return;const {b,nm}=PV;if(NAT&&NAT.openData){try{await NAT.openData({data:b,name:nm,mime:'application/pdf'});return}catch(e){}}
+ const x=atob(b),u=new Uint8Array(x.length);for(let i=0;i<x.length;i++)u[i]=x.charCodeAt(i);const blob=new Blob([u],{type:'application/pdf'});
+ if(CAP){await saveFile(nm,blob,'PDF কোথায় খুলবেন বা পাঠাবেন?');return}
+ try{const url=URL.createObjectURL(blob);const w=window.open(url,'_blank');if(!w){const a=document.createElement('a');a.href=url;a.download=nm;document.body.appendChild(a);a.click();a.remove()}setTimeout(()=>URL.revokeObjectURL(url),60000)}catch{toast('PDF খোলা যায়নি')}}
+async function pvShare(){if(!PV)return;const x=atob(PV.b),u=new Uint8Array(x.length);for(let i=0;i<x.length;i++)u[i]=x.charCodeAt(i);await saveFile(PV.nm,new Blob([u],{type:'application/pdf'}),'PDF কোথায় পাঠাবেন বা রাখবেন?')}
+function pvClose(){if(!PV)return;PV.gen++;PV=null;$('#pdfv').hidden=true;$('#pvS').innerHTML='';$('#pvS').classList.remove('z');if(NAT&&NAT.pdfClose)NAT.pdfClose().catch(()=>{})}
+async function badPdf(nm,rd){if(await ask({title:rd?'PDF খোলা যাচ্ছে না':'ফাইলটি ঠিক PDF নয়',html:`<p><b>${esc(nm)}</b> ${rd?'ফাইলটি ফোন পড়তে পারছে না। ফাইলটি নষ্ট হতে পারে, বা এতে পাসওয়ার্ড দেওয়া থাকতে পারে।':'ফাইলের ভেতরে PDF পাওয়া যায়নি, তাই খোলা যাচ্ছে না। যুক্ত করার সময় ফাইলটি হয়তো পুরো নামানো ছিল না বা আসলে PDF ছিল না।'}</p><p>মূল PDF ফাইলটি এই এন্ট্রিতে আবার যুক্ত করুন, আর পুরোনোটা মুছে দিন।</p>`,ok:'তবুও অন্য অ্যাপে খুলুন',cancel:'ঠিক আছে'}))pvExt()}
 async function openFile(f){if(!f)return;let d=f.data||await getPhoto(f.id);if(!d){toast('ফাইল পাওয়া যায়নি');return}
  if(!isPdf(f)){$('#vImg').src=d;$('#viewer').hidden=false;return}
  const nm=(fname(f.n)||'file').replace(/\.pdf$/i,'')+'.pdf',b=d.slice(d.indexOf(',')+1);
- if(NAT&&NAT.openData){try{await NAT.openData({data:b,name:nm,mime:'application/pdf'});return}catch(e){}}
- const toBlob=()=>{const x=atob(b),u=new Uint8Array(x.length);for(let i=0;i<x.length;i++)u[i]=x.charCodeAt(i);return new Blob([u],{type:'application/pdf'})};
- if(CAP){await saveFile(nm,toBlob(),'PDF কোথায় খুলবেন বা পাঠাবেন?');return}
- try{const blob=toBlob();const u=URL.createObjectURL(blob);const w=window.open(u,'_blank');if(!w){const a=document.createElement('a');a.href=u;a.download=nm;document.body.appendChild(a);a.click();a.remove()}setTimeout(()=>URL.revokeObjectURL(u),60000)}catch{toast('PDF খোলা যায়নি')}}
+ PV={b,nm,gen:(PV&&PV.gen||0)+1};
+ if(!pdfSig(b)){const k=PV;await badPdf(nm);if(PV===k)PV=null;return}
+ if(!(NAT&&NAT.pdfOpen)){await pvExt();PV=null;return}
+ const g=PV.gen,S_=$('#pvS');$('#pvT').textContent=nm;S_.innerHTML='<p>PDF খোলা হচ্ছে…</p>';S_.classList.remove('z');S_.scrollTop=0;$('#pdfv').hidden=false;
+ let n=0;try{n=+(await NAT.pdfOpen({data:b,name:nm})).pages||0}catch(e){if(PV&&PV.gen===g){$('#pdfv').hidden=true;await badPdf(nm,1)}return}
+ if(!PV||PV.gen!==g)return;S_.innerHTML=n?'':'<p>এই PDF-এ কোনো পাতা নেই</p>';
+ const W=Math.min(1600,Math.round((S_.clientWidth||400)*Math.min(3,window.devicePixelRatio||2)));
+ for(let i=0;i<n;i++){if(!PV||PV.gen!==g)return;try{const r=await NAT.pdfPage({page:i,width:W});if(!PV||PV.gen!==g)return;const im=document.createElement('img');im.alt='পাতা '+bn(i+1);im.src='data:image/jpeg;base64,'+r.data;S_.appendChild(im)}catch{const p=document.createElement('p');p.textContent='পাতা '+bn(i+1)+' দেখানো যায়নি';S_.appendChild(p)}}}
+$('#pvS').addEventListener('click',e=>{if(e.target.tagName==='IMG'){const sc=$('#pvS'),y=sc.scrollTop/Math.max(1,sc.scrollHeight);sc.classList.toggle('z');sc.scrollTop=y*sc.scrollHeight}});
 async function save(){
  const kind=FS.kind,v={};
  for(const [,fs] of fieldsOf(kind))for(const [k,l,t,req] of fs){const el=$('#f_'+k);let x=el.value.trim();if(t==='money')x=num(x);else if(t==='tel'||t==='qty')x=en(x);v[k]=x;if(t==='qty')v[k+'Unit']=$('#f_'+k+'Unit').value;if(req&&(t==='money'?!el.value.trim():!x)){toast(l+' দিতে হবে');el.focus();return}}
@@ -1057,6 +1076,7 @@ const A={
  mf:e=>{S.mf=e.dataset.k;document.querySelectorAll('.flt button').forEach(b=>b.classList.toggle('on',b.dataset.k===S.mf));renderList()},
  view:e=>{if(!e.src)return;$('#vImg').src=e.src;$('#viewer').hidden=false},
  vclose:()=>{$('#viewer').hidden=true},
+ pvclose:()=>pvClose(),pvext:()=>pvExt(),pvshare:()=>pvShare(),
  addph:()=>addFiles(),
  addf:e=>pickFiles(e.dataset.t,e.dataset.f),
  fopen:e=>{if(e.dataset.i!==undefined&&FS)openFile(FS.files[+e.dataset.i]);else{const r=cur();const f=r&&fl(r).find(x=>x.id===e.dataset.id);openFile(f||{id:e.dataset.id,m:'application/pdf'})}},
@@ -1122,7 +1142,7 @@ $('.bar .mb').innerHTML=I('menu');$('#bSearch').innerHTML=I('search');$('.shh .x
  else if(m!=='off')lock();else S.unlocked=true;
  if(CAP){
   try{CAP.StatusBar&&CAP.StatusBar.setBackgroundColor({color:'#0B132B'});CAP.StatusBar&&CAP.StatusBar.setStyle({style:'DARK'})}catch{}
-  if(CAP.App){CAP.App.addListener('backButton',()=>{if(!$('#lock').hidden)CAP.App.exitApp();else if(!$('#viewer').hidden)$('#viewer').hidden=true;else if(!$('#dlg').hidden)$('#dlgN').click();else if(!$('#ov').hidden)closeSheet();else if($('#drawer').classList.contains('open'))closeDrawer();else if(S.page!=='dash')go('dash');else CAP.App.exitApp()});
+  if(CAP.App){CAP.App.addListener('backButton',()=>{if(!$('#lock').hidden)CAP.App.exitApp();else if(!$('#viewer').hidden)$('#viewer').hidden=true;else if(!$('#pdfv').hidden)pvClose();else if(!$('#dlg').hidden)$('#dlgN').click();else if(!$('#ov').hidden)closeSheet();else if($('#drawer').classList.contains('open'))closeDrawer();else if(S.page!=='dash')go('dash');else CAP.App.exitApp()});
    CAP.App.addListener('pause',onLeave);CAP.App.addListener('resume',onBack)}
   notifInit();
   (async()=>{await fsMigrate();await natSync();await natSched();await natOpen()})();

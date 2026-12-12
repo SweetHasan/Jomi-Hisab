@@ -9,9 +9,13 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.pdf.PdfRenderer;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
+import android.os.ParcelFileDescriptor;
 import android.provider.MediaStore;
 import android.util.Base64;
 import androidx.core.app.NotificationCompat;
@@ -21,6 +25,7 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -84,6 +89,19 @@ public class JomiNativePlugin extends Plugin {
         }
     }
 
+    /** Writes an attached file to the app's cache, so it can be shown inside the app or handed to another app. */
+    static File writeOpen(Context c, String data, String name) throws Exception {
+        File dir = new File(c.getCacheDir(), "open");
+        //noinspection ResultOfMethodCallIgnored
+        dir.mkdirs();
+        File[] old = dir.listFiles();
+        if (old != null) for (File x : old) if (System.currentTimeMillis() - x.lastModified() > 600_000L) //noinspection ResultOfMethodCallIgnored
+            x.delete();
+        File f = new File(dir, name);
+        try (FileOutputStream os = new FileOutputStream(f)) { os.write(Base64.decode(data, Base64.DEFAULT)); }
+        return f;
+    }
+
     /** Opens an attached file (a PDF) in the phone's own viewer app. */
     @PluginMethod
     public void openData(PluginCall call) {
@@ -93,23 +111,93 @@ public class JomiNativePlugin extends Plugin {
         if (data == null) { call.reject("no data"); return; }
         getBridge().execute(() -> {
             try {
-                File dir = new File(getContext().getCacheDir(), "open");
-                //noinspection ResultOfMethodCallIgnored
-                dir.mkdirs();
-                File[] old = dir.listFiles();
-                if (old != null) for (File x : old) if (System.currentTimeMillis() - x.lastModified() > 600_000L) //noinspection ResultOfMethodCallIgnored
-                    x.delete();
-                File f = new File(dir, name);
-                try (FileOutputStream os = new FileOutputStream(f)) { os.write(Base64.decode(data, Base64.DEFAULT)); }
+                File f = writeOpen(getContext(), data, name);
                 Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", f);
                 Intent i = new Intent(Intent.ACTION_VIEW);
                 i.setDataAndType(uri, mime);
                 i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-                getContext().startActivity(i);
+                getContext().startActivity(Intent.createChooser(i, "PDF খুলুন").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION));
                 call.resolve();
             } catch (Exception e) {
                 call.reject(String.valueOf(e.getMessage()));
             }
+        });
+    }
+
+    // ------------------------------------------------------------------ PDF shown inside the app (phone's own PDF engine)
+    private static PdfRenderer pr;
+    private static ParcelFileDescriptor pfd;
+
+    static synchronized void closePdf() {
+        try { if (pr != null) pr.close(); } catch (Exception ignored) { }
+        try { if (pfd != null) pfd.close(); } catch (Exception ignored) { }
+        pr = null;
+        pfd = null;
+    }
+
+    /** {data, name} -> {pages}. Rejects with "notpdf" when the phone cannot read it as a PDF. */
+    @PluginMethod
+    public void pdfOpen(PluginCall call) {
+        String data = call.getString("data");
+        String name = safe(call.getString("name", "file.pdf"));
+        if (data == null) { call.reject("no data"); return; }
+        getBridge().execute(() -> {
+            synchronized (JomiNativePlugin.class) {
+                closePdf();
+                try {
+                    File f = writeOpen(getContext(), data, name);
+                    pfd = ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY);
+                    pr = new PdfRenderer(pfd);
+                    JSObject r = new JSObject();
+                    r.put("pages", pr.getPageCount());
+                    call.resolve(r);
+                } catch (Exception e) {
+                    closePdf();
+                    call.reject("notpdf");
+                }
+            }
+        });
+    }
+
+    /** {page, width} -> {data: JPEG base64, w, h} of one page of the open PDF. */
+    @PluginMethod
+    public void pdfPage(PluginCall call) {
+        int page = call.getInt("page", 0), want = call.getInt("width", 1200);
+        getBridge().execute(() -> {
+            synchronized (JomiNativePlugin.class) {
+                if (pr == null) { call.reject("closed"); return; }
+                if (page < 0 || page >= pr.getPageCount()) { call.reject("page"); return; }
+                PdfRenderer.Page p = null;
+                try {
+                    p = pr.openPage(page);
+                    int pw = Math.max(1, p.getWidth()), ph = Math.max(1, p.getHeight());
+                    int w = Math.max(200, Math.min(want, 1600)), h = (int) ((long) ph * w / pw);
+                    if (h > 4000) { h = 4000; w = Math.max(100, (int) ((long) pw * h / ph)); }
+                    Bitmap bm = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+                    bm.eraseColor(Color.WHITE);
+                    p.render(bm, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+                    ByteArrayOutputStream bo = new ByteArrayOutputStream();
+                    bm.compress(Bitmap.CompressFormat.JPEG, 85, bo);
+                    bm.recycle();
+                    JSObject r = new JSObject();
+                    r.put("data", Base64.encodeToString(bo.toByteArray(), Base64.NO_WRAP));
+                    r.put("w", w);
+                    r.put("h", h);
+                    call.resolve(r);
+                } catch (Throwable e) {
+                    call.reject("render");
+                } finally {
+                    try { if (p != null) p.close(); } catch (Exception ignored) { }
+                }
+            }
+        });
+    }
+
+    @PluginMethod
+    public void pdfClose(PluginCall call) {
+        getBridge().execute(() -> {
+            closePdf();
+            call.resolve();
         });
     }
 
