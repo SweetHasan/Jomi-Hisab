@@ -106,6 +106,8 @@ main{max-width:1180px;margin:0 auto;padding:14px 12px 110px}
 .flt{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
 .flt button{flex:none;min-height:38px;border-radius:99px;border:1px solid #d9d2c5;background:#fff;padding:0 14px;font-size:14px;color:var(--navy)}
 .flt button.on{background:var(--navy);border-color:var(--navy);color:var(--goldl);font-weight:700}
+.flt.per{align-items:center;padding-top:0}.flt.per .perl{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;color:var(--navy);padding-right:2px}.flt.per .perl svg{width:16px;height:16px}.flt.per button.on{background:var(--gold,#c9a227);border-color:var(--gold,#c9a227);color:var(--navy)}
+.prng{margin:0 0 10px}.prng[hidden]{display:none}
 .sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:var(--navy);color:#94a3b8;border-radius:14px;padding:12px 14px;margin-bottom:10px}
 .sum small{display:block;font-size:12.5px}.sum b{white-space:nowrap;font-size:16px;color:#fff}.sum b.gd{color:var(--goldl)}.sum b.rd{color:#fca5a5}
 .cnt{font-size:13px;color:#64748b;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -393,7 +395,7 @@ const okData=d=>typeof d==='string'&&(d.startsWith('data:image/')||d.startsWith(
 const DIST='ঢাকা ফরিদপুর গাজীপুর গোপালগঞ্জ কিশোরগঞ্জ মাদারীপুর মানিকগঞ্জ মুন্সিগঞ্জ নারায়ণগঞ্জ নরসিংদী রাজবাড়ী শরীয়তপুর টাঙ্গাইল চট্টগ্রাম কক্সবাজার বান্দরবান রাঙ্গামাটি খাগড়াছড়ি কুমিল্লা চাঁদপুর ব্রাহ্মণবাড়িয়া ফেনী লক্ষ্মীপুর নোয়াখালী রাজশাহী বগুড়া জয়পুরহাট নওগাঁ নাটোর চাঁপাইনবাবগঞ্জ পাবনা সিরাজগঞ্জ খুলনা বাগেরহাট চুয়াডাঙ্গা যশোর ঝিনাইদহ কুষ্টিয়া মাগুরা মেহেরপুর নড়াইল সাতক্ষীরা বরিশাল বরগুনা ভোলা ঝালকাঠি পটুয়াখালী পিরোজপুর সিলেট হবিগঞ্জ মৌলভীবাজার সুনামগঞ্জ রংপুর দিনাজপুর গাইবান্ধা কুড়িগ্রাম লালমনিরহাট নীলফামারী পঞ্চগড় ঠাকুরগাঁও ময়মনসিংহ জামালপুর নেত্রকোণা শেরপুর'.split(' ');
 // [key,label,type,required,options]
 const DF=[
- ['দলিলের তথ্য',[['deedNo','দলিল নম্বর','text',1],['ticketNo','টিকিট নম্বর'],['deedDate','দলিলের তারিখ','date'],['deedType','দলিলের ধরন','text',0,DT]]],
+ ['দলিলের তথ্য',[['deedNo','দলিল নম্বর','text',1],['deedSerial','দলিলের সিরিয়াল'],['ticketNo','টিকিট নম্বর'],['ticketPos','টিকিটের অবস্থান','sel',0,['','গ্রহীতার কাছে','নিজ সংগ্রহে']],['deedDate','দলিলের তারিখ','date'],['deedType','দলিলের ধরন','text',0,DT],['deedValue','দলিলের মূল্য','money']]],
  ['ক্রেতার তথ্য',[['buyerName','ক্রেতার নাম','text',1],['buyerFather','ক্রেতার পিতা/স্বামীর নাম'],['buyerMobile','ক্রেতার মোবাইল নম্বর','tel'],['buyerAddr','ক্রেতার ঠিকানা','area']]],
  ['বিক্রেতার তথ্য',[['sellerName','বিক্রেতার নাম'],['sellerFather','বিক্রেতার পিতা/স্বামীর নাম'],['sellerMobile','বিক্রেতার মোবাইল নম্বর','tel'],['sellerAddr','বিক্রেতার ঠিকানা','area']]],
  ['জমির তথ্য',[['district','জেলা','text',0,DIST],['upazila','উপজেলা'],['mouza','মৌজা'],['jl','জে.এল. নম্বর'],['khatian','খতিয়ান নম্বর'],['dag','দাগ নম্বর'],['area','জমির পরিমাণ','qty'],['landClass','জমির শ্রেণি','text',0,LC]]],
@@ -406,7 +408,7 @@ const MF=[
  ['অন্যান্য',[['note','মন্তব্য','area']]]
 ];
 
-const S={recs:lj('jr_cache',{recs:[]}).recs||[],page:'dash',q:'',mf:'all',view:null,pin:lj('jr_pin',null),unlocked:false};
+const S={recs:lj('jr_cache',{recs:[]}).recs||[],page:'dash',q:'',mf:'all',per:'all',pf:'',pt:'',view:null,pin:lj('jr_pin',null),unlocked:false};
 const PC={};
 const org=()=>S.orgTmp||({name:ls.get('jr_org')||'',logo:true,logoT:'জমি',sig:true,sigL:'কাস্টমারের স্বাক্ষর',sigR:'',...lj('jr_orginfo',{})});
 const strip=r=>{const c={...r};delete c._local;delete c._dirty;return c};
@@ -784,7 +786,7 @@ const V={
    <section class="panel"><div class="ph"><h3>${I('deed')}দলিলের ধরন অনুযায়ী</h3></div>${barsHTML(counts(s.D,'deedType'))}</section>
   </div></div>`},
  deeds(){const F=[['all','সব'],['month','এ মাসের']];return `${srch('ক্রেতা/বিক্রেতার নাম, দলিল নম্বর, দাগ, মোবাইল…')}<div class="flt">${F.map(([k,l])=>`<button data-act="mf" data-k="${k}" class="${S.mf===k?'on':''}">${l}</button>`).join('')}</div><div class="row" style="margin-bottom:10px"><span id="cnt" class="cnt"></span><button class="btn sm" data-act="report" data-k="deed">${I('pdf')}PDF রিপোর্ট</button></div><div class="list" id="list"></div>`},
- muts(){const F=[['all','সব'],['active','চলমান'],['due','বাকী আছে'],['paid','পরিশোধিত'],['month','এ মাসের'],['done','সম্পন্ন'],['শুনানি','শুনানি'],['বাতিল','বাতিল'],['dcr','ডিসিআর প্রদান']];return `${srch('কাস্টমারের নাম, আবেদন নম্বর, মোবাইল…')}<div class="flt">${F.map(([k,l])=>`<button data-act="mf" data-k="${k}" class="${S.mf===k?'on':''}">${l}</button>`).join('')}</div><div class="sum" id="sum"></div><div class="row" style="margin-bottom:10px"><span id="cnt" class="cnt"></span><button class="btn sm" data-act="report" data-k="mut">${I('pdf')}PDF রিপোর্ট</button></div><div class="list" id="list"></div>`},
+ muts(){const F=[['all','সব'],['active','চলমান'],['due','বাকী আছে'],['paid','পরিশোধিত'],['month','এ মাসের'],['done','সম্পন্ন'],['শুনানি','শুনানি'],['বাতিল','বাতিল'],['dcr','ডিসিআর প্রদান']];return `${srch('কাস্টমারের নাম, আবেদন নম্বর, মোবাইল…')}<div class="flt">${F.map(([k,l])=>`<button data-act="mf" data-k="${k}" class="${S.mf===k?'on':''}">${l}</button>`).join('')}</div>${perHTML()}<div class="sum" id="sum"></div><div class="row" style="margin-bottom:10px"><span id="cnt" class="cnt"></span><button class="btn sm" data-act="report" data-k="mut">${I('pdf')}PDF রিপোর্ট</button></div><div class="list" id="list"></div>`},
  hear(){const F=[['all','সব আসন্ন'],['today','আজ'],['week','৭ দিনে'],['late','তারিখ পেরিয়েছে']];return `${srch('নাম, আবেদন নম্বর…')}<div class="flt">${F.map(([k,l])=>`<button data-act="mf" data-k="${k}" class="${S.mf===k?'on':''}">${l}</button>`).join('')}</div><div class="row" style="margin-bottom:10px"><span id="cnt" class="cnt"></span><button class="btn sm" data-act="report" data-k="hear">${I('pdf')}শুনানির তালিকা PDF</button></div><section class="panel"><ul class="hl" id="list"></ul></section>`},
  dcr(){return `${srch('নাম, আবেদন নম্বর, মোবাইল…')}<p class="note" style="margin-top:0">যাদের নামজারিতে <b>ডিসিআর প্রদান: হ্যাঁ</b> দেওয়া আছে। সবার তালিকা এক PDF-এ, সবার আলাদা PDF একসাথে, বা প্রত্যেকের পাশের PDF চেপে একজনের PDF নামানো যায়।</p><div class="row" style="margin-bottom:10px"><span id="cnt" class="cnt"></span><button class="btn sm" data-act="report" data-k="dcr">${I('pdf')}তালিকা PDF</button><button class="btn sm g" data-act="dcrall">${I('down')}সবার PDF একসাথে</button></div><div class="list" id="list"></div>`},
  due(){return `${srch('নাম, আবেদন নম্বর, মোবাইল…')}<div class="sum" id="sum"></div><div class="row" style="margin-bottom:10px"><span id="cnt" class="cnt"></span><button class="btn sm" data-act="report" data-k="due">${I('pdf')}বাকীর তালিকা PDF</button></div><div class="list" id="list"></div>`},
@@ -850,8 +852,8 @@ const srch=ph=>`<div class="srch">${I('search')}<input id="q" type="search" plac
 function renderList(){
  const l=$('#list');if(!l)return;const p=S.page,f=S.mf,t=today(),ym=t.slice(0,7);let R,html;
  if(p==='deeds'){R=deeds().filter(r=>match(r,S.q)&&(f!=='month'||(r.deedDate||'').startsWith(ym)))}
- else if(p==='muts'||p==='due'){R=muts().filter(r=>match(r,S.q));if(p==='due')R=R.filter(r=>due(r)>0).sort((a,b)=>due(b)-due(a));else R=R.filter(r=>f==='all'||(f==='active'?!done(r):f==='due'?due(r)>0:f==='paid'?due(r)<=0:f==='done'?r.status==='সম্পন্ন':f==='month'?(r.appDate||'').startsWith(ym):f==='dcr'?r.dcr==='হ্যাঁ':(r.status||'চলমান')===f));
-  const T=R.reduce((a,r)=>a+(+r.total||0),0),P=R.reduce((a,r)=>a+(+r.paid||0),0);$('#sum').innerHTML=`<div><small>মোট</small><b>${tk(T)}</b></div><div><small>জমা</small><b class="gd">${tk(P)}</b></div><div><small>বাকী</small><b class="rd">${tk(T-P)}</b></div>`}
+ else if(p==='muts'||p==='due'){R=muts().filter(r=>match(r,S.q));if(p==='due')R=R.filter(r=>due(r)>0).sort((a,b)=>due(b)-due(a));else R=R.filter(r=>f==='all'||(f==='active'?!done(r):f==='due'?due(r)>0:f==='paid'?due(r)<=0:f==='done'?r.status==='সম্পন্ন':f==='month'?(r.appDate||'').startsWith(ym):f==='dcr'?r.dcr==='হ্যাঁ':(r.status||'চলমান')===f));const pr=perRange();if(pr)R=R.filter(r=>inR(r.appDate,pr[0],pr[1]));
+  const T=R.reduce((a,r)=>a+(+r.total||0),0),P=R.reduce((a,r)=>a+(+r.paid||0),0);$('#sum').innerHTML=`<div><small>মোট</small><b>${tk(T)}</b></div><div><small>জমা</small><b class="gd">${tk(P)}</b></div><div><small>বাকী</small><b class="rd">${tk(T-P)}</b></div>`;if(p==='muts'){S.view=R;const pr=perRange();$('#cnt').textContent=(pr?pr[2]+': ':'')+'মোট '+bn(R.length)+'টি নামজারি';l.innerHTML=R.map(card).join('')||empty(S.q?'কিছু পাওয়া যায়নি':pr?'এই সময়ে কোনো নামজারি নেই':'কোনো নামজারি নেই।','stack');return}}
  else if(p==='hear'){R=muts().filter(r=>!done(r)&&isD(r.hearingDate)&&match(r,S.q)).filter(r=>{const d=dayDiff(r.hearingDate);return f==='today'?d===0:f==='week'?d>=0&&d<=7:f==='late'?d<0:d>=0}).sort((a,b)=>f==='late'?b.hearingDate.localeCompare(a.hearingDate):a.hearingDate.localeCompare(b.hearingDate));
   S.view=R;$('#cnt').textContent=bn(R.length)+'টি শুনানি';l.innerHTML=R.map(r=>{const lb=hearLbl(r.hearingDate);return `<li data-act="open" data-id="${esc(r.id)}">${calB(r.hearingDate)}<div class="hm"><strong>${esc(r.custName)}</strong><span>${[r.appNo&&'আবেদন '+bn(r.appNo),r.caseNo&&'কেস '+bn(r.caseNo),r.mouza&&'মৌজা '+r.mouza,r.mobile&&bn(r.mobile)].filter(Boolean).map(esc).join(' · ')}</span></div><span class="pill pill--${lb[1]}">${lb[0]}</span></li>`}).join('')||`<li style="cursor:default">${empty(f==='late'?'তারিখ পেরিয়ে যাওয়া কোনো শুনানি নেই':'কোনো শুনানি নেই','cal')}</li>`;return}
  else if(p==='glance'){R=glanceList(f,S.q);S.view=R;const nd=R.filter(r=>r.kind==='deed').length,M=R.filter(r=>r.kind==='mut');$('#sum').innerHTML=`<div><small>দলিল</small><b>${bn(nd)}টি</b></div><div><small>নামজারি</small><b class="gd">${bn(M.length)}টি</b></div><div><small>বাকী</small><b class="rd">${tk(M.reduce((a,r)=>a+Math.max(due(r),0),0))}</b></div>`;$('#cnt').textContent=bn(R.length)+'টি এন্ট্রি';l.innerHTML=R.length?glanceTable(R):empty(S.q||f!=='all'?'কিছু পাওয়া যায়নি':'এখনো কোনো দলিল বা নামজারি নেই। নিচের + বোতাম দিয়ে যোগ করুন।');return}
@@ -879,7 +881,7 @@ function render(){
  if(S.page==='org')odPreview();
  if(S.cur&&!$('#ov').hidden&&S.curView==='detail'){const r=S.recs.find(x=>x.id===S.cur);if(r)detail(r,true)}
 }
-function go(p,mf){S.page=p;S.q='';S.view=null;S.mf=mf||'all';closeDrawer();closeSheet();render();scrollTo(0,0)}
+function go(p,mf){S.page=p;S.q='';S.view=null;S.mf=mf||'all';S.per='all';S.pf='';S.pt='';closeDrawer();closeSheet();render();scrollTo(0,0)}
 function openDrawer(){$('#drawer').classList.add('open');$('#scrim').classList.add('on')}
 function closeDrawer(){$('#drawer').classList.remove('open');$('#scrim').classList.remove('on')}
 
@@ -907,7 +909,7 @@ function fieldHTML([k,l,t='text',req,o],v){
  else if(t==='money')inp=`<input inputmode="decimal" id="f_${k}" value="${v[k]?esc(bn(v[k])):''}" placeholder="০" autocomplete="off">`;
  else if(t==='deeds'){const L=mDeeds(v);inp=`<div class="dlst" id="f_${k}"><div class="dlh"><span>দলিলের নাম / নম্বর</span><span>সম্পাদনের তারিখ</span><span></span></div>${(L.length?L:[{no:'',d:''}]).map(dRow).join('')}</div><button type="button" class="btn sm dladd" data-act="dladd">${I('plus')}আরও দলিল যুক্ত করুন</button>`}
  else if(t==='yn')inp=`<div class="plist g2 yn" id="f_${k}" role="radiogroup">${['হ্যাঁ','না'].map(x=>`<label><input type="radio" name="f_${k}" value="${x}"${x===v[k]?' checked':''}><span>${x}</span></label>`).join('')}</div>`;
- else if(t==='sel')inp=`<select id="f_${k}">${o.map(x=>`<option${x===v[k]?' selected':''}>${x}</option>`).join('')}</select>`;
+ else if(t==='sel')inp=`<select id="f_${k}">${o.map(x=>x===''?`<option value=""${v[k]?'':' selected'}>বাছুন</option>`:`<option${x===v[k]?' selected':''}>${x}</option>`).join('')}</select>`;
  else if(t==='qty')inp=`<div class="qty"><input inputmode="decimal" id="f_${k}" value="${esc(bn(v[k]??''))}" autocomplete="off"><select id="f_${k}Unit" aria-label="একক">${UN.map(x=>`<option${x===(v[k+'Unit']||'শতাংশ')?' selected':''}>${x}</option>`).join('')}</select></div>`;
  else inp=o?`<div class="dlb"><input id="f_${k}" value="${val}" autocomplete="off" placeholder="লিখুন, বা ডানের তীর চেপে বেছে নিন"><button type="button" class="pick" data-act="dlpick" data-k="${k}" aria-label="${esc(l)} তালিকা থেকে বেছে নিন"></button></div>`:`<input id="f_${k}" value="${val}" autocomplete="off">`;
  return `<div class="fl${t==='area'||t==='deeds'?' wide':''}"><label for="f_${k}">${l}${req?'<b class="rq">*</b>':''}</label>${inp}</div>`;
@@ -980,9 +982,12 @@ const footHTML=n=>{const o=orgL();return `<div class="pf"><div class="l1"></div>
 const sigHTML=(m,cn)=>{const o=org();if(o.sig===false||!m)return '';const R=`<div class="sr"><div class="sa">${o.sigImg?`<img src="${o.sigImg}" alt="">`:''}</div><div class="sl">${esc(o.sigR||'প্রতিষ্ঠানের স্বাক্ষর ও সিল')}</div></div>`,L=String(m)==='2'?'<div class="sr"></div>':`<div class="sr"><div class="sa">${cn&&o.sigName!==false?`<b>${esc(cn)}</b>`:''}</div><div class="sl">${esc(o.sigL||'কাস্টমারের স্বাক্ষর')}</div></div>`;return `<div class="psig${o.sigImg?' hi':''}">${L}${R}</div>`};
 const paper=(t,sub,body,w,sig,cn)=>{const o=orgL();sig=sig===true?'1':(sig||'');return `<div class="paper${w?' w':''}"${sig?` data-sig="${sig}"`:''}${cn?` data-cn="${esc(cn)}"`:''}><div class="lh">${o.logo!==false?`<div class="lg">${esc(o.logoT||'জমি')}</div>`:''}<div class="lm"><h1>${esc(o.nm)}</h1>${o.owner?`<p>${esc(o.owner)}</p>`:''}${o.license?`<p>সনদ নং- ${H(o.license)}</p>`:''}</div>${o.a1?`<div class="lr">${esc(o.a1)}${o.a2?'<br>'+esc(o.a2):''}</div>`:''}</div><div class="lhl"></div><div class="lhl2"></div><div class="ptl"><h2>${t}</h2>${sub?`<p>${sub}</p>`:''}<p>তারিখ: ${fdate(today())} · ${bangla(new Date())}</p></div>${body}<div class="pv-only">${sigHTML(sig,cn)}${footHTML(1)}</div></div>`};
 const inR=(d,f,t)=>(!f||(d||'')>=f)&&(!t||(d||'')<=t&&!!d);
+const PER=[['all','সব সময়'],['week','সাপ্তাহিক'],['fort','পাক্ষিক'],['month','মাসিক'],['custom','কাস্টম তারিখ']],PERD={week:7,fort:15,month:30},PERN={week:'সাপ্তাহিক (৭ দিন)',fort:'পাক্ষিক (১৫ দিন)',month:'মাসিক (৩০ দিন)'};
+function perRange(){const k=S.per;if(!k||k==='all')return null;if(k==='custom'){const f=S.pf||'',t=S.pt||'';if(!f&&!t)return null;return [f,t,`${f?fdate(f):'শুরু'} থেকে ${t?fdate(t):'আজ'}`]}const n=PERD[k];if(!n)return null;const d=new Date();d.setDate(d.getDate()-(n-1));const f=ymd(d),t=today();return [f,t,`${PERN[k]}, ${fdate(f)} থেকে ${fdate(t)}`]}
+function perHTML(){return `<div class="flt per" aria-label="সময় অনুযায়ী রিপোর্ট"><span class="perl">${I('cal')}সময়</span>${PER.map(([k,l])=>`<button data-act="per" data-k="${k}" class="${S.per===k?'on':''}">${l}</button>`).join('')}</div><div class="prng fg" id="prng"${S.per==='custom'?'':' hidden'}><div class="fl"><label for="pf">শুরুর তারিখ</label><input type="date" id="pf" value="${esc(S.pf)}"></div><div class="fl"><label for="pt">শেষ তারিখ</label><input type="date" id="pt" value="${esc(S.pt)}"></div></div>`}
 function listReport(k,useRange,ret){
  const f=useRange?($('#rf')?.value||''):'',t=useRange?($('#rt')?.value||''):'',rng=(f||t)?`সময়: ${f?fdate(f):'শুরু'} থেকে ${t?fdate(t):'আজ'} · `:'';
- const qn=!ret&&S.q.trim()?`সার্চ: “${esc(S.q.trim())}” · `:'';let R,ti,body,fn;
+ let qn=!ret&&S.q.trim()?`সার্চ: “${esc(S.q.trim())}” · `:'';let R,ti,body,fn;if(!ret&&!useRange&&k==='mut'&&S.page==='muts'){const pr=perRange();if(pr)qn=`সময়: ${pr[2]} · `+qn;const fl=[['active','চলমান'],['due','বাকী আছে'],['paid','পরিশোধিত'],['month','এ মাসের'],['done','সম্পন্ন'],['dcr','ডিসিআর প্রদান']].find(x=>x[0]===S.mf);if(S.mf&&S.mf!=='all')qn+=`ফিল্টার: ${fl?fl[1]:esc(S.mf)} · `}
  if(k==='deed'){R=(!ret&&S.page==='deeds'&&S.view&&!useRange)?S.view:deeds().filter(r=>inR(r.deedDate,f,t));ti='দলিলের তালিকা';fn='dolil';
   body=`<table class="rt"><thead><tr><th class="n">ক্রম</th><th>দলিল নং</th><th>তারিখ</th><th>ধরন</th><th>ক্রেতা</th><th>বিক্রেতা</th><th>মৌজা</th><th>খতিয়ান / দাগ</th><th class="n">পরিমাণ</th></tr></thead><tbody>${R.map((r,i)=>`<tr><td class="n">${bn(i+1)}</td><td>${H(r.deedNo)}</td><td>${fdate(r.deedDate)}</td><td>${esc(r.deedType)}</td><td>${esc(r.buyerName)}${r.buyerMobile?'<br>'+H(r.buyerMobile):''}</td><td>${esc(r.sellerName)}</td><td>${esc(r.mouza)}</td><td>${H(r.khatian)}${r.dag?' / '+H(r.dag):''}</td><td class="n">${esc(areaTxt(r))}</td></tr>`).join('')}</tbody></table>`}
  else if(k==='glance'){R=(!ret&&S.page==='glance'&&S.view)?S.view:glanceList();ti='একনজরে দলিল ও নামজারি';fn='eknojore';const M=R.filter(r=>r.kind==='mut');
@@ -1115,7 +1120,8 @@ const A={
  pplall:e=>savePeoplePDFs(e),
  pdf:e=>makePDF(e),
  print:()=>{$('#printArea').innerHTML=$('#shB .paper').outerHTML;try{window.print()}catch{toast('PDF নামিয়ে প্রিন্ট করুন')}},
- mf:e=>{S.mf=e.dataset.k;document.querySelectorAll('.flt button').forEach(b=>b.classList.toggle('on',b.dataset.k===S.mf));renderList()},
+ per:e=>{S.per=e.dataset.k;if(S.per==='custom'&&!S.pf&&!S.pt){S.pf=today().slice(0,8)+'01';S.pt=today()}document.querySelectorAll('.flt button[data-act="per"]').forEach(b=>b.classList.toggle('on',b.dataset.k===S.per));const c=$('#prng');if(c){c.hidden=S.per!=='custom';$('#pf').value=S.pf;$('#pt').value=S.pt}renderList()},
+ mf:e=>{S.mf=e.dataset.k;document.querySelectorAll('.flt button[data-act="mf"]').forEach(b=>b.classList.toggle('on',b.dataset.k===S.mf));renderList()},
  view:e=>{if(!e.src)return;$('#vImg').src=e.src;$('#viewer').hidden=false},
  vclose:()=>{$('#viewer').hidden=true},
  pvclose:()=>pvClose(),pvext:()=>pvExt(),pvshare:()=>pvShare(),
@@ -1165,6 +1171,7 @@ document.addEventListener('click',e=>{
  if(e.target.id==='ov')closeSheet();if(e.target.id==='scrim')closeDrawer();
 });
 document.addEventListener('change',e=>{const a=e.target.closest('[data-act]');if(a&&(a.type==='checkbox'||a.type==='radio'||a.type==='time'||a.tagName==='SELECT')&&A[a.dataset.act])A[a.dataset.act](a)});
+document.addEventListener('change',e=>{if(e.target.id==='pf'||e.target.id==='pt'){S[e.target.id]=e.target.value;renderList()}});
 document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;renderList()}else if(e.target.id==='gq'){$('#gdl').innerHTML=gdHTML(e.target.value)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#viewer').hidden)$('#viewer').hidden=true;else if(!$('#ov').hidden&&$('#dlg').hidden)closeSheet();else closeDrawer()}});
 window.addEventListener('afterprint',()=>{$('#printArea').innerHTML=''});
