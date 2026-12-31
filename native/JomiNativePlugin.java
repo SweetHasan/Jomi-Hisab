@@ -25,19 +25,29 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
+import java.io.RandomAccessFile;
 import java.io.OutputStream;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.TimeZone;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.zip.Deflater;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 /** Downloads to the phone's Download folder, and the app backup that runs by the phone's clock even when the app is closed. */
 @CapacitorPlugin(name = "JomiNative")
@@ -52,6 +62,242 @@ public class JomiNativePlugin extends Plugin {
     static final String DOC_DIR = "ডকুমেন্ট PDF ব্যাকআপ";
     static final String CH_DOC_RUN = "jomi_doc_run";
     static String pendingOpen = null;
+    /** True while the app is on the screen; the hidden document backup waits then, so it never slows the app down. */
+    static volatile boolean onScreen = false;
+    /** File work runs here, one job after another, away from the screen and from the other plugin calls. */
+    static final ExecutorService IO = Executors.newSingleThreadExecutor();
+
+    // ------------------------------------------------------------------ the phone's own copy of everything (SnapStore)
+    private static SnapStore store;
+
+    static synchronized SnapStore store(Context c) {
+        if (store == null) store = new SnapStore(new File(c.getFilesDir(), "jomi-mirror"), new File(c.getFilesDir(), SNAP));
+        return store;
+    }
+
+    interface Job { JSObject run() throws Exception; }
+
+    private void io(PluginCall call, Job j) {
+        IO.execute(() -> {
+            try {
+                call.resolve(j.run());
+            } catch (Throwable e) {
+                call.reject(e.getClass().getSimpleName() + ": " + e.getMessage());
+            }
+        });
+    }
+
+    private static List<String> strings(JSONArray a) throws Exception {
+        List<String> l = new ArrayList<>();
+        if (a != null) for (int i = 0; i < a.length(); i++) l.add(a.getString(i));
+        return l;
+    }
+
+    /** What the phone's own copy holds: records as "id sig" lines, and the ids of files kept here and in the old jomi-snap.json. */
+    @PluginMethod
+    public void snapState(PluginCall call) {
+        io(call, () -> {
+            SnapStore s = store(getContext());
+            JSObject r = new JSObject();
+            r.put("recs", s.recState());
+            r.put("files", s.fileState());
+            r.put("base", s.baseState());
+            return r;
+        });
+    }
+
+    /** {recs:[{i,s,f,j}], del:[id]} : new or changed records (id, sig, file ids, json) and removed ones. */
+    @PluginMethod
+    public void snapPut(PluginCall call) {
+        io(call, () -> {
+            List<String[]> l = new ArrayList<>();
+            JSONArray a = call.getData().optJSONArray("recs");
+            if (a != null) for (int i = 0; i < a.length(); i++) {
+                JSONObject o = a.getJSONObject(i);
+                l.add(new String[]{o.getString("i"), o.getString("s"), o.optString("f", ""), o.getString("j")});
+            }
+            store(getContext()).put(l, strings(call.getData().optJSONArray("del")));
+            return new JSObject();
+        });
+    }
+
+    @PluginMethod
+    public void snapReady(PluginCall call) {
+        io(call, () -> { store(getContext()).setReady(); return new JSObject(); });
+    }
+
+    @PluginMethod
+    public void snapFilePut(PluginCall call) {
+        io(call, () -> { store(getContext()).filePut(call.getString("id"), call.getString("data")); return new JSObject(); });
+    }
+
+    @PluginMethod
+    public void snapFileGet(PluginCall call) {
+        io(call, () -> {
+            String d = store(getContext()).fileGet(call.getString("id"));
+            JSObject r = new JSObject();
+            r.put("data", d == null ? "" : d);
+            return r;
+        });
+    }
+
+    @PluginMethod
+    public void snapDel(PluginCall call) {
+        io(call, () -> {
+            for (String id : strings(call.getData().optJSONArray("ids"))) store(getContext()).fileDel(id);
+            return new JSObject();
+        });
+    }
+
+    @PluginMethod
+    public void snapRecs(PluginCall call) {
+        io(call, () -> {
+            JSObject r = new JSObject();
+            r.put("recs", store(getContext()).recsJson());
+            return r;
+        });
+    }
+
+    /** Makes the app backup file now, from the phone's own copy. */
+    @PluginMethod
+    public void backupNow(PluginCall call) {
+        io(call, () -> {
+            String f = runBackup(getContext());
+            JSObject r = new JSObject();
+            r.put("file", f == null ? "" : f);
+            r.put("miss", prefs(getContext()).getInt("miss", 0));
+            return r;
+        });
+    }
+
+    // ------------------------------------------------------------------ files in Documents/JomiHisab
+    /** A file inside Documents/JomiHisab, never outside it. */
+    static File doc(String rel) throws IOException {
+        File d = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), f = new File(d, String.valueOf(rel));
+        if (!f.getCanonicalPath().startsWith(new File(d, ROOT).getCanonicalPath() + File.separator)) throw new IOException("path");
+        return f;
+    }
+
+    static void pump(InputStream in, OutputStream os) throws IOException {
+        byte[] b = new byte[131072];
+        int n;
+        while ((n = in.read(b)) > 0) os.write(b, 0, n);
+    }
+
+    static boolean copy(File a, File b) {
+        if (!a.isFile() || a.length() == 0) return false;
+        File d = b.getParentFile();
+        //noinspection ResultOfMethodCallIgnored
+        if (d != null) d.mkdirs();
+        try (InputStream in = new FileInputStream(a); OutputStream os = new FileOutputStream(b)) {
+            pump(in, os);
+            return true;
+        } catch (IOException e) {
+            //noinspection ResultOfMethodCallIgnored
+            b.delete();
+            return false;
+        }
+    }
+
+    @PluginMethod
+    public void fileSize(PluginCall call) {
+        io(call, () -> {
+            File f = doc(call.getString("src"));
+            if (!f.canRead()) throw new IOException("read");
+            JSObject r = new JSObject();
+            r.put("size", f.length());
+            return r;
+        });
+    }
+
+    /** {src, off, len} -> {data: base64} : one piece of a backup file, so a big one never has to fit in memory. */
+    @PluginMethod
+    public void readChunk(PluginCall call) {
+        io(call, () -> {
+            byte[] b;
+            long off = Math.max(0, call.getData().optLong("off", 0));
+            int len = Math.min(8_000_000, call.getData().optInt("len", 0));
+            try (RandomAccessFile in = new RandomAccessFile(doc(call.getString("src")), "r")) {
+                b = new byte[(int) Math.max(0, Math.min(len, in.length() - off))];
+                in.seek(off);
+                in.readFully(b);
+            }
+            JSObject r = new JSObject();
+            r.put("data", Base64.encodeToString(b, Base64.NO_WRAP));
+            return r;
+        });
+    }
+
+    /** An empty folder for files on their way to the share list. */
+    private File shareDir() {
+        File d = new File(getContext().getCacheDir(), "share");
+        del(d);
+        //noinspection ResultOfMethodCallIgnored
+        d.mkdirs();
+        return d;
+    }
+
+    @PluginMethod
+    public void toCache(PluginCall call) {
+        io(call, () -> {
+            File out = new File(shareDir(), safe(call.getString("name", "file")));
+            if (!copy(doc(call.getString("src")), out)) throw new IOException("copy");
+            JSObject r = new JSObject();
+            r.put("uri", Uri.fromFile(out).toString());
+            return r;
+        });
+    }
+
+    /** {src: folder, root, name, to: download|cache} : all files of a folder in one ZIP. */
+    @PluginMethod
+    public void zipDir(PluginCall call) {
+        io(call, () -> {
+            String name = safe(call.getString("name", "file.zip"));
+            File z = new File(shareDir(), name);
+            int n;
+            try (ZipOutputStream os = new ZipOutputStream(new FileOutputStream(z))) {
+                os.setLevel(Deflater.BEST_SPEED);
+                n = zip(os, doc(call.getString("src")), safe(call.getString("root", "PDF")) + "/");
+                if (n == 0) os.putNextEntry(new ZipEntry("empty"));
+            }
+            JSObject r = new JSObject();
+            r.put("n", n);
+            if (n > 0) {
+                if ("cache".equals(call.getString("to"))) r.put("uri", Uri.fromFile(z).toString());
+                else {
+                    Uri uri;
+                    try (InputStream in = new FileInputStream(z)) { uri = saveToDownloads(getContext(), in, name, "application/zip"); }
+                    notifyDownload(getContext(), uri, name, "application/zip");
+                    r.put("uri", uri.toString());
+                    del(z);
+                }
+            }
+            return r;
+        });
+    }
+
+    static int zip(ZipOutputStream os, File d, String pre) throws IOException {
+        File[] l = d.listFiles();
+        int n = 0;
+        if (l != null) for (File f : l) {
+            if (f.isDirectory()) { n += zip(os, f, pre + f.getName() + "/"); continue; }
+            os.putNextEntry(new ZipEntry(pre + f.getName()));
+            try (InputStream in = new FileInputStream(f)) { pump(in, os); }
+            os.closeEntry();
+            n++;
+        }
+        return n;
+    }
+
+    /** {from, to} inside the document backup folder: one PDF that has not changed since the last backup. */
+    @PluginMethod
+    public void docCopy(PluginCall call) {
+        io(call, () -> {
+            JSObject r = new JSObject();
+            r.put("ok", copy(doc(ROOT + "/" + DOC_DIR + "/" + call.getString("from")), doc(ROOT + "/" + DOC_DIR + "/" + call.getString("to"))));
+            return r;
+        });
+    }
 
     // ------------------------------------------------------------------ download
     @PluginMethod
@@ -61,10 +307,12 @@ public class JomiNativePlugin extends Plugin {
         String data = call.getString("data");
         String src = call.getString("src");
         if (data == null && src == null) { call.reject("no data"); return; }
-        getBridge().execute(() -> {
+        IO.execute(() -> {
             try {
-                byte[] bytes = data != null ? Base64.decode(data, Base64.DEFAULT) : readAll(new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), src));
-                Uri uri = saveToDownloads(getContext(), bytes, name, mime);
+                Uri uri;
+                try (InputStream in = data != null ? new ByteArrayInputStream(Base64.decode(data, Base64.DEFAULT)) : new FileInputStream(doc(src))) {
+                    uri = saveToDownloads(getContext(), in, name, mime);
+                }
                 notifyDownload(getContext(), uri, name, mime);
                 JSObject r = new JSObject();
                 r.put("uri", uri.toString());
@@ -201,7 +449,7 @@ public class JomiNativePlugin extends Plugin {
         });
     }
 
-    static Uri saveToDownloads(Context c, byte[] bytes, String name, String mime) throws Exception {
+    static Uri saveToDownloads(Context c, InputStream data, String name, String mime) throws Exception {
         if (Build.VERSION.SDK_INT >= 29) {
             ContentResolver cr = c.getContentResolver();
             ContentValues v = new ContentValues();
@@ -212,7 +460,10 @@ public class JomiNativePlugin extends Plugin {
             if (uri == null) throw new IllegalStateException("insert failed");
             try (OutputStream os = cr.openOutputStream(uri)) {
                 if (os == null) throw new IllegalStateException("no stream");
-                os.write(bytes);
+                pump(data, os);
+            } catch (Exception e) {
+                try { cr.delete(uri, null, null); } catch (Exception ignored) { }
+                throw e;
             }
             return uri;
         }
@@ -225,7 +476,7 @@ public class JomiNativePlugin extends Plugin {
         int dot = name.lastIndexOf('.');
         if (dot > 0) { base = name.substring(0, dot); ext = name.substring(dot); }
         while (f.exists()) f = new File(dir, base + " (" + (n++) + ")" + ext);
-        try (FileOutputStream os = new FileOutputStream(f)) { os.write(bytes); }
+        try (FileOutputStream os = new FileOutputStream(f)) { pump(data, os); }
         return FileProvider.getUriForFile(c, c.getPackageName() + ".fileprovider", f);
     }
 
@@ -273,6 +524,7 @@ public class JomiNativePlugin extends Plugin {
         JSObject r = new JSObject();
         r.put("last", p.getLong("last", 0));
         r.put("file", p.getString("file", ""));
+        r.put("miss", p.getInt("miss", 0));
         r.put("next", p.getLong("next", 0));
         r.put("exact", canExact(getContext()));
         r.put("dlast", p.getLong("d_last", 0));
@@ -281,6 +533,7 @@ public class JomiNativePlugin extends Plugin {
         r.put("dfail", p.getInt("d_fail", 0));
         r.put("dnext", p.getLong("d_next", 0));
         r.put("dbusy", DocBackupService.running);
+        r.put("dcuts", p.getInt("d_cuts", 0));
         call.resolve(r);
     }
 
@@ -303,6 +556,15 @@ public class JomiNativePlugin extends Plugin {
         JSObject r = new JSObject();
         r.put("next", at);
         call.resolve(r);
+    }
+
+    /** The app itself is making the document PDFs right now, so the hidden page must not start as well. */
+    static volatile boolean appDoc = false;
+
+    @PluginMethod
+    public void docApp(PluginCall call) {
+        appDoc = Boolean.TRUE.equals(call.getBoolean("on", false));
+        call.resolve();
     }
 
     static long nextDocTime(Context c) {
@@ -449,24 +711,45 @@ public class JomiNativePlugin extends Plugin {
         return at;
     }
 
-    /** Copies the latest data (kept by the app after every change) into Documents/JomiHisab/অ্যাপ ব্যাকআপ/<date>/. */
-    static String runBackup(Context c) throws Exception {
+    /**
+     * Makes one app backup in Documents/JomiHisab/অ্যাপ ব্যাকআপ/<date>/ from the phone's own copy.
+     * Until the app has been opened once after the update from v2.0.27, that copy is still the old jomi-snap.json, copied as it is.
+     * The file gets its real name only when it is complete.
+     */
+    static synchronized String runBackup(Context c) throws Exception {
+        SnapStore s = store(c);
+        boolean ready = s.ready();
         File snap = new File(c.getFilesDir(), SNAP);
-        if (!snap.exists() || snap.length() < 20) return null;
+        if (!ready && (!snap.exists() || snap.length() < 20)) return null;
         Calendar now = Calendar.getInstance();
         String st = new SimpleDateFormat("yyyy-MM-dd_HHmm", Locale.US).format(now.getTime());
         File dir = new File(new File(new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), ROOT), APP_DIR), st);
+        boolean had = dir.exists();
         //noinspection ResultOfMethodCallIgnored
         dir.mkdirs();
         String fn = "জমি-হিসাব-অ্যাপ-ব্যাকআপ_" + st + ".json";
-        File out = new File(dir, fn);
-        try (InputStream in = new FileInputStream(snap); OutputStream os = new FileOutputStream(out)) {
-            byte[] b = new byte[65536];
-            int n;
-            while ((n = in.read(b)) > 0) os.write(b, 0, n);
+        File part = new File(dir, fn + ".part"), out = new File(dir, fn);
+        int miss = 0, recs = 1;
+        try {
+            if (ready) {
+                SimpleDateFormat iso = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US);
+                iso.setTimeZone(TimeZone.getTimeZone("UTC"));
+                SnapStore.Done d = s.compose(part, iso.format(now.getTime()));
+                miss = d.missing.size();
+                recs = d.recs;
+            } else if (!copy(snap, part)) throw new IOException("copy");
+            if (recs > 0 && !part.renameTo(out) && !copy(part, out)) throw new IOException("rename");
+        } catch (Exception e) {
+            //noinspection ResultOfMethodCallIgnored
+            part.delete();
+            if (!had) del(dir);
+            throw e;
         }
+        //noinspection ResultOfMethodCallIgnored
+        part.delete();
+        if (recs == 0) { if (!had) del(dir); return null; }
         SharedPreferences p = prefs(c);
-        p.edit().putLong("last", System.currentTimeMillis()).putString("file", st + "/" + fn).apply();
+        p.edit().putLong("last", System.currentTimeMillis()).putString("file", st + "/" + fn).putInt("miss", miss).apply();
         prune(dir.getParentFile(), p.getInt("keep", 7));
         return st + "/" + fn;
     }
@@ -516,15 +799,6 @@ public class JomiNativePlugin extends Plugin {
         NotificationChannel run = new NotificationChannel(CH_DOC_RUN, "PDF ব্যাকআপ চলছে", NotificationManager.IMPORTANCE_LOW);
         run.setShowBadge(false);
         nm.createNotificationChannel(run);
-    }
-
-    static byte[] readAll(File f) throws Exception {
-        try (InputStream in = new FileInputStream(f)) {
-            byte[] b = new byte[(int) f.length()];
-            int off = 0, n;
-            while (off < b.length && (n = in.read(b, off, b.length - off)) > 0) off += n;
-            return off == b.length ? b : Arrays.copyOf(b, off);
-        }
     }
 
     static String safe(String n) {

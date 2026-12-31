@@ -3,7 +3,7 @@ here = os.path.dirname(os.path.abspath(__file__))
 src = os.path.join(here, '..', 'android', 'app', 'src', 'main')
 jdir = os.path.join(src, 'java', 'com', 'jomihisab', 'app')
 os.makedirs(jdir, exist_ok=True)
-for f in ('JomiNativePlugin.java', 'BackupReceiver.java', 'MainActivity.java', 'DocBackupService.java'):
+for f in ('JomiNativePlugin.java', 'BackupReceiver.java', 'MainActivity.java', 'DocBackupService.java', 'SnapStore.java'):
     shutil.copy(os.path.join(here, f), os.path.join(jdir, f))
 mf = os.path.join(src, 'AndroidManifest.xml')
 m = open(mf, encoding='utf-8').read()

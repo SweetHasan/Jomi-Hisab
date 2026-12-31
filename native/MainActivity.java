@@ -18,6 +18,18 @@ public class MainActivity extends BridgeActivity {
         take(intent);
     }
 
+    @Override
+    public void onStart() {
+        super.onStart();
+        JomiNativePlugin.onScreen = true;
+    }
+
+    @Override
+    public void onStop() {
+        super.onStop();
+        JomiNativePlugin.onScreen = false;
+    }
+
     private void take(Intent i) {
         if (i != null && i.getStringExtra("jomi_open") != null) {
             JomiNativePlugin.pendingOpen = i.getStringExtra("jomi_open");

@@ -54,7 +54,7 @@ public class DocBackupService extends Service {
     private File base;
     private String folder;
     private volatile long lastBeat;
-    private volatile int saved = 0;
+    private volatile int saved = 0, made = 0;
     private boolean ended = false;
 
     /** Called by the alarm. Starts the job if it is time and nothing is running. */
@@ -62,6 +62,7 @@ public class DocBackupService extends Service {
         SharedPreferences p = JomiNativePlugin.prefs(c);
         if (running || !p.getBoolean("d_set", false) || !p.getBoolean("d_on", true)) return;
         if (System.currentTimeMillis() < JomiNativePlugin.nextDocTime(c) - 120_000L) return;
+        if (JomiNativePlugin.appDoc) { p.edit().putLong("d_retry", System.currentTimeMillis() + 30 * 60_000L).apply(); return; }
         // the next alarm is a safety check two hours on; a finished job moves it to the real next date
         p.edit().putLong("d_retry", System.currentTimeMillis() + 2 * 3600_000L).apply();
         try {
@@ -116,7 +117,7 @@ public class DocBackupService extends Service {
             public void run() {
                 if (ended) return;
                 long now = System.currentTimeMillis();
-                if (now - start > MAX_MS || now - lastBeat > IDLE_MS) { finish(saved, -1); return; }
+                if (now - start > MAX_MS || now - lastBeat > IDLE_MS) { cut(now - lastBeat > IDLE_MS); return; }
                 h.postDelayed(this, 30_000L);
             }
         }, 30_000L);
@@ -197,10 +198,34 @@ public class DocBackupService extends Service {
                 if (d != null) d.mkdirs();
                 try (FileOutputStream os = new FileOutputStream(f)) { os.write(Base64.decode(b64, Base64.DEFAULT)); }
                 saved++;
+                made++;
                 return true;
             } catch (Exception e) {
                 return false;
             }
+        }
+
+        @JavascriptInterface
+        public String folder() { return folder; }
+
+        /** While the app is on the screen the hidden page waits, so it never slows the app down. */
+        @JavascriptInterface
+        public boolean busy() { return JomiNativePlugin.onScreen; }
+
+        /** Takes over a PDF from an earlier backup when nothing in it has changed. */
+        @JavascriptInterface
+        public boolean reuse(String old, String rel) {
+            lastBeat = System.currentTimeMillis();
+            if (!okFolder(old) || rel == null || rel.contains("..") || !rel.endsWith(".pdf")) return false;
+            if (!JomiNativePlugin.copy(new File(new File(base.getParentFile(), old), rel), new File(base, rel))) return false;
+            saved++;
+            return true;
+        }
+
+        /** Removes the folder of an earlier run that was stopped half way. */
+        @JavascriptInterface
+        public void drop(String old) {
+            if (okFolder(old) && !old.equals(folder)) JomiNativePlugin.del(new File(base.getParentFile(), old));
         }
 
         @JavascriptInterface
@@ -221,6 +246,18 @@ public class DocBackupService extends Service {
         }
     }
 
+    static boolean okFolder(String f) { return f != null && f.matches("\\d{4}-\\d\\d-\\d\\d_\\d{4}"); }
+
+    /** Time is up (or Android stopped the job) before every PDF was made: go on in half an hour, from what is already there. */
+    private void cut(boolean stuck) {
+        if (ended) return;
+        SharedPreferences p = JomiNativePlugin.prefs(this);
+        int n = p.getInt("d_cuts", 0) + 1;
+        if (n > 12 || (stuck && made == 0)) { p.edit().remove("d_cuts").apply(); finish(saved, -1); return; }
+        p.edit().putInt("d_cuts", n).putLong("d_retry", System.currentTimeMillis() + 30 * 60_000L).apply();
+        end();
+    }
+
     private void finishEmpty() {
         if (ended) return;
         JomiNativePlugin.prefs(this).edit().putLong("d_retry", System.currentTimeMillis() + 24 * 3600_000L).apply();
@@ -234,7 +271,7 @@ public class DocBackupService extends Service {
         SharedPreferences p = JomiNativePlugin.prefs(this);
         if (ok > 0) {
             int notMade = Math.max(0, fail);
-            p.edit().putLong("d_last", System.currentTimeMillis()).remove("d_retry")
+            p.edit().putLong("d_last", System.currentTimeMillis()).remove("d_retry").remove("d_cuts")
                 .putString("d_folder", folder).putInt("d_ok", ok).putInt("d_fail", notMade).apply();
             JomiNativePlugin.prune(base.getParentFile(), p.getInt("d_keep", 3));
             if (p.getBoolean("d_notify", true)) JomiNativePlugin.notifyDoc(this, ok, notMade);
@@ -270,7 +307,7 @@ public class DocBackupService extends Service {
 
     /** Android 15 may stop a long job; keep what was made. */
     public void onTimeout(int startId, int fgsType) {
-        if (h != null) h.post(() -> finish(saved, -1));
+        if (h != null) h.post(() -> cut(false));
     }
 
     @Override
