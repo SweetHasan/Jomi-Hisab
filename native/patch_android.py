@@ -27,6 +27,10 @@ svc = '''        <service android:name=".DocBackupService" android:exported="fal
 '''
 if 'DocBackupService' not in m:
     m = m.replace('</application>', svc + '    </application>', 1)
+# older phones make the page shorter themselves when the keyboard opens; newer ones do it in MainActivity
+if 'windowSoftInputMode' not in m:
+    m = m.replace('android:name=".MainActivity"', 'android:name=".MainActivity"\n            android:windowSoftInputMode="adjustResize"', 1)
+assert 'windowSoftInputMode' in m
 open(mf, 'w', encoding='utf-8').write(m)
 print(m)
 

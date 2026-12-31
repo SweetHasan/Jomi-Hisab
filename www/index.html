@@ -300,6 +300,9 @@ legend{font-weight:700;font-size:15px;color:var(--gtx);padding:0 6px}
 .scroll{overflow-x:auto}
 #printArea{display:none}
 @media print{body>*:not(#printArea){display:none!important}#printArea{display:block}#printArea .paper{border:0;padding:0}}
+/* only while the keyboard is open: the page is shorter, everything must fit and scroll in what is left */
+body.kb .bnav{display:none!important}body.kb .sh{max-height:94dvh}body.kb .shb{min-height:0}body.kb .dlgb{max-height:100%;overflow-y:auto}body.kb .dlgb>.row:last-child{position:sticky;bottom:-18px;z-index:2;background:#fff;margin-bottom:-18px;padding:10px 0 18px}
+body.kb .dlg{padding:8px 16px}body.kb .plist{max-height:none}body.kb .shh{padding:6px 14px}body.kb .shf{padding:7px 14px}
 </style>
 </head>
 <body>
@@ -456,6 +459,14 @@ function ask({title,html='',ok='ঠিক আছে',danger=false,cancel='বা
   $('#dlgF').onsubmit=e=>{e.preventDefault();const o={};$('#dlgB').querySelectorAll('[name]').forEach(i=>{if(i.type==='radio'){if(i.checked)o[i.name]=i.value}else o[i.name]=i.type==='checkbox'?i.checked:i.value});fin(o)};
   $('#dlgN').onclick=()=>fin(null)})}
 
+/* ---------- keyboard: the field being typed in always stays in sight ---------- */
+let KH=innerHeight,KW=innerWidth;
+const typing=()=>{const a=document.activeElement;return a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT'&&!a.readOnly&&!/^(radio|checkbox|file|button|date|time)$/.test(a.type))?a:null};
+function kbSee(){const a=typing();if(!a)return;const r=a.getBoundingClientRect(),b=(a.closest('.shb')||a.closest('.dlgb')||document.documentElement).getBoundingClientRect(),bar=a.closest('.dlgb')?70:0,top=Math.max(b.top,a.closest('main')?64:0,0)+30,bot=Math.min(b.bottom,innerHeight)-bar-16;
+ if(r.top>=top&&r.bottom<=bot)return;let e=a.parentElement;while(e&&e!==document.body&&!(e.scrollHeight>e.clientHeight+1&&/auto|scroll/.test(getComputedStyle(e).overflowY)))e=e.parentElement;
+ const d=r.height>bot-top?r.top-top:r.top+r.height/2-(top+bot)/2;(e&&e!==document.body?e:window).scrollBy({top:d})}
+function kbFix(){if(innerWidth!==KW){KW=innerWidth;KH=innerHeight}KH=Math.max(KH,innerHeight);document.body.classList.toggle('kb',innerHeight<KH-130);if(document.body.classList.contains('kb'))requestAnimationFrame(kbSee)}
+addEventListener('resize',kbFix);document.addEventListener('focusin',()=>{for(const t of [80,400])setTimeout(()=>{if(document.body.classList.contains('kb'))kbSee()},t)});kbFix();
 /* ---------- storage ---------- */
 let chT;
 const RS={mode:'ls',fresh:false,bad:false}; // where records are kept: 'idb', or 'ls' (the old single text) while they could not be moved yet
